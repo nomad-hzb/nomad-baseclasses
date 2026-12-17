@@ -144,3 +144,6 @@ class CyclicVoltammetry(Voltammetry):
     def normalize(self, archive, logger):
         self.method = 'Cyclic Voltammetry'
         super().normalize(archive, logger)
+        if self.cycles is not None:
+            for cycle in self.cycles:
+                cycle.normalize(archive, logger)

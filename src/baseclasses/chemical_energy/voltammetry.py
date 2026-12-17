@@ -391,7 +391,6 @@ class Voltammetry(PotentiostatMeasurement, PlotSection):
                     for cycle in self.cycles:
                         if cycle.current is not None:
                             cycle.current_density = cycle.current / area
-                        cycle.normalize(archive, logger)
 
         self.figures = self.make_figures()
         if self.method in [
