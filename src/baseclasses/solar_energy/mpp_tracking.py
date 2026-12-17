@@ -24,7 +24,6 @@ from nomad.datamodel.data import ArchiveSection
 from nomad.datamodel.metainfo.basesections import MeasurementResult
 from nomad.datamodel.metainfo.plot import PlotlyFigure, PlotSection
 from nomad.metainfo import Datetime, MEnum, Quantity, Section, SubSection
-from nomad.units import ureg
 
 from baseclasses.helper.plotly_plots import make_multi_quantity_plot
 

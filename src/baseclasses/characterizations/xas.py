@@ -232,8 +232,8 @@ class XASWithSDD(XAS, PlotSection):
         links=['https://w3id.org/nfdi4cat/voc4cat_0008089'],
         type=np.dtype(np.float64),
         shape=['*'],
-        description='For XAS Fluorescence absorbance_of_the_sample = '
-        'mean(all fluo_tlt_results from the sdd channels). '
+        description='For XAS Fluorescence absorbance_of_the_sample '
+        '= mean(all fluo_tlt_results from the sdd channels). '
         'For XAS Transmission absorbance_of_the_sample = -ln(k1 / k0) .',
     )
 

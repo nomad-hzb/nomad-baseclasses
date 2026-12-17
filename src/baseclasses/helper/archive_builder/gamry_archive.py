@@ -222,10 +222,10 @@ def get_meta_datetime(metadata, entry):
     datetime_str = f'{metadata["DATE"]} {metadata["TIME"]}'
     try:
         datetime_object = datetime.strptime(datetime_str, '%d/%m/%Y %H:%M:%S')
-    except:
+    except Exception:
         try:
             datetime_object = datetime.strptime(datetime_str, '%m/%d/%Y %H:%M:%S')
-        except:
+        except Exception:
             datetime_object = datetime.strptime(datetime_str, '%d.%m.%Y %H:%M:%S')
     entry.datetime = datetime_object.strftime('%Y-%m-%d %H:%M:%S.%f')
 

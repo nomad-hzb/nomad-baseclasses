@@ -96,4 +96,8 @@ class SPV(BaseMeasurement, PlotSection):
             'Wavelength',
             'Voltage',
         )
-        self.figures.append(PlotlyFigure(label='Voltage over Wavelength', figure=json.loads(fig.to_json())))
+        self.figures.append(
+            PlotlyFigure(
+                label='Voltage over Wavelength', figure=json.loads(fig.to_json())
+            )
+        )

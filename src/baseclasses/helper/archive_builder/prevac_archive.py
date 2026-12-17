@@ -18,7 +18,7 @@ def get_observables(observables_df, num_targets):
         observables.step_number = f'step {step_name}'
         observables.base_pressure = step.get('Base Pressure (mbar)')
         temperature = step.get('Temperature  °C')
-        # we set room temperature to 25 based on the obolibrary link provided in the schema
+        # set room temperature to 25 based on the obolibrary link provided in the schema
         observables.temperature = 25 if temperature == 'RT' else temperature
         observables.bias_voltage = step.iloc[3 : 3 + num_targets].tolist()
         observables.bias_current = step.iloc[12 : 12 + num_targets].tolist()

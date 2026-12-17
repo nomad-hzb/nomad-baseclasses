@@ -16,8 +16,7 @@
 # limitations under the License.
 #
 
-import numpy as np
-from nomad.metainfo import Quantity, Section, SubSection
+from nomad.metainfo import SubSection
 
 from .potentiostat_measurement import PotentiostatProperties
 from .voltammetry import Voltammetry

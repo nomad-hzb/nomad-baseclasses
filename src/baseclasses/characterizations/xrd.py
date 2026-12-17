@@ -24,7 +24,12 @@ from nomad.datamodel.metainfo.basesections import MeasurementResult
 from nomad.datamodel.metainfo.plot import PlotlyFigure, PlotSection
 from nomad.metainfo import Quantity, Section, SubSection
 
-from baseclasses.helper.plotly_plots import make_multi_quantity_plot, make_xrd_data_plot, make_xrd_measurements_plot, make_xrd_library_plot
+from baseclasses.helper.plotly_plots import (
+    make_multi_quantity_plot,
+    make_xrd_data_plot,
+    make_xrd_library_plot,
+    make_xrd_measurements_plot,
+)
 
 from .. import BaseMeasurement, LibraryMeasurement
 
@@ -162,4 +167,6 @@ class XRDLibrary(LibraryMeasurement, PlotSection):
     def normalize(self, archive, logger):
         self.method = 'XRD'
         super().normalize(archive, logger)
-        self.figures = [PlotlyFigure(label='XRD', figure=make_xrd_library_plot(self.measurements))]
+        self.figures = [
+            PlotlyFigure(label='XRD', figure=make_xrd_library_plot(self.measurements))
+        ]

@@ -21,10 +21,13 @@ import json
 import numpy as np
 from nomad.datamodel.data import ArchiveSection
 from nomad.datamodel.metainfo.plot import PlotlyFigure, PlotSection
-from nomad.metainfo import Datetime, MEnum, Quantity, Section, SubSection
+from nomad.metainfo import MEnum, Quantity, Section, SubSection
 
 from baseclasses.helper.plotly_plots import make_multi_quantity_plot
-from baseclasses.helper.potentiostat_plotly_plots import make_bode_plot, make_nyquist_plot
+from baseclasses.helper.potentiostat_plotly_plots import (
+    make_bode_plot,
+    make_nyquist_plot,
+)
 
 from .potentiostat_measurement import PotentiostatMeasurement, PotentiostatProperties
 
@@ -203,19 +206,23 @@ class ElectrochemicalImpedanceSpectroscopy(PotentiostatMeasurement, PlotSection)
         self.method = 'Electrochemical Impedance Spectroscopy'
         super().normalize(archive, logger)
         self.figures = make_eis_time_figures(self)
-        nyquist = make_nyquist_plot(
-            z_real=self.z_real, z_imaginary=self.z_imaginary
-        )
+        nyquist = make_nyquist_plot(z_real=self.z_real, z_imaginary=self.z_imaginary)
         bode = make_bode_plot(
             frequency=self.frequency,
             z_modulus=self.z_modulus,
             z_angle=self.z_angle,
         )
-        self.figures.append(PlotlyFigure(label='Nyquist Plot', figure=json.loads(nyquist.to_json())))
-        self.figures.append(PlotlyFigure(label='Bode Plot', figure=json.loads(bode.to_json())))
+        self.figures.append(
+            PlotlyFigure(label='Nyquist Plot', figure=json.loads(nyquist.to_json()))
+        )
+        self.figures.append(
+            PlotlyFigure(label='Bode Plot', figure=json.loads(bode.to_json()))
+        )
 
 
-class ElectrochemicalImpedanceSpectroscopyMultiple(PotentiostatMeasurement, PlotSection):
+class ElectrochemicalImpedanceSpectroscopyMultiple(
+    PotentiostatMeasurement, PlotSection
+):
     m_def = Section(links=['https://w3id.org/nfdi4cat/voc4cat_0007209'])
 
     measurements = SubSection(section_def=EISPropertiesWithData, repeats=True)
@@ -226,7 +233,11 @@ class ElectrochemicalImpedanceSpectroscopyMultiple(PotentiostatMeasurement, Plot
         self.figures = []
         nyquist = make_nyquist_plot(self.measurements)
         bode = make_bode_plot(self.measurements)
-        self.figures.append(PlotlyFigure(label='Nyquist Plot', figure=json.loads(nyquist.to_json())))
-        self.figures.append(PlotlyFigure(label='Bode Plot', figure=json.loads(bode.to_json())))
+        self.figures.append(
+            PlotlyFigure(label='Nyquist Plot', figure=json.loads(nyquist.to_json()))
+        )
+        self.figures.append(
+            PlotlyFigure(label='Bode Plot', figure=json.loads(bode.to_json()))
+        )
         for measurement in self.measurements:
             measurement.data.normalize(archive, logger)

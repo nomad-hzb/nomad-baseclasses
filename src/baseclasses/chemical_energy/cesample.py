@@ -49,7 +49,10 @@ def correct_lab_id(lab_id):
 
 
 def get_next_project_sample_number(data, entry_id):
-    """Check the lab ids of a project id for project_sample_number (last digits of lab_id) and returns the next higher one"""
+    """
+    Check the lab ids of a project id for project_sample_number (last digits of lab_id)
+    and returns the next higher one.
+    """
     project_sample_numbers = []
     for entry in data:
         lab_ids = entry['results']['eln']['lab_ids']
@@ -295,7 +298,8 @@ class CESample(CompositeSystem):
                 log_error(
                     self,
                     logger,
-                    f'chemical_composition_or_formulas no correct elements : {self.chemical_composition_or_formulas}',
+                    f'chemical_composition_or_formulas '
+                    f'no correct elements : {self.chemical_composition_or_formulas}',
                 )
 
 
@@ -736,7 +740,10 @@ class ReferenceElectrode(Electrode):
 
 
 class Equipment(Entity):
-    """Apparatus, devices, and instruments employed in the construction and operation of experimental setups and the analysis of catalytic reactions and materials."""
+    """
+    Apparatus, devices, and instruments employed in the construction and operation
+    of experimental setups and the analysis of catalytic reactions and materials.
+    """
 
     m_def = Section(
         links=['https://w3id.org/nfdi4cat/voc4cat_0000187']

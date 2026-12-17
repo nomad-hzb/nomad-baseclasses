@@ -24,7 +24,11 @@ import pandas as pd
 from nomad.datamodel.metainfo.plot import PlotlyFigure, PlotSection
 from nomad.metainfo import Quantity, Section, SubSection
 
-from baseclasses.helper.plotly_plots import make_cycles_plot, make_plots_by_unit, make_multi_quantity_plot
+from baseclasses.helper.plotly_plots import (
+    make_cycles_plot,
+    make_multi_quantity_plot,
+    make_plots_by_unit,
+)
 from baseclasses.helper.potentiostat_plotly_plots import (
     make_current_density_over_voltage_rhe_plot,
     make_current_over_voltage_plot,
@@ -63,6 +67,7 @@ class VoltammetryCycleWithPlot(VoltammetryCycle, PlotSection):
     Cycle of a voltammetry measurement. The cycles are plotted together (one trace
     per cycle) by `Voltammetry.make_figures`.
     """
+
     def plot_groups(self):
         """
         Groups of quantities that are plotted together over the time, as list of
@@ -97,7 +102,6 @@ class VoltammetryCycleWithPlot(VoltammetryCycle, PlotSection):
     def normalize(self, archive, logger):
         super().normalize(archive, logger)
         self.figures = self.make_figures()
-
 
 
 class Voltammetry(PotentiostatMeasurement, PlotSection):
@@ -267,9 +271,7 @@ class Voltammetry(PotentiostatMeasurement, PlotSection):
         for label, fig in make_plots_by_unit(
             self.time, 'Time', quantities, titles={'V': 'Voltage'}
         ):
-            figures.append(
-                PlotlyFigure(label=label, figure=json.loads(fig.to_json()))
-            )
+            figures.append(PlotlyFigure(label=label, figure=json.loads(fig.to_json())))
         return figures
 
     def make_plots_over_voltage(self):
@@ -289,7 +291,7 @@ class Voltammetry(PotentiostatMeasurement, PlotSection):
                     'Current over Voltage',
                     make_cycles_plot(
                         self.cycles,
-                        ('voltage','current'),
+                        ('voltage', 'current'),
                         'Current over Voltage',
                         ('Voltage', 'Current'),
                     ),
@@ -366,7 +368,7 @@ class Voltammetry(PotentiostatMeasurement, PlotSection):
                     self.properties, 'sample_area', False
                 ):
                     area = self.properties.sample_area
-            except:
+            except Exception:
                 pass
             if (
                 self.samples
@@ -392,5 +394,9 @@ class Voltammetry(PotentiostatMeasurement, PlotSection):
                         cycle.normalize(archive, logger)
 
         self.figures = self.make_figures()
-        if self.method in ['Linear Sweep Voltammetry', 'Galvano dynamic sweep', 'Cyclic Voltammetry']:
+        if self.method in [
+            'Linear Sweep Voltammetry',
+            'Galvano dynamic sweep',
+            'Cyclic Voltammetry',
+        ]:
             self.figures.extend(self.make_plots_over_voltage())

@@ -25,6 +25,8 @@ from nomad.metainfo import Quantity, SubSection
 
 from baseclasses.chemical_energy import SampleIDCENOME, export_lab_id
 
+# ruff: noqa: E501
+
 jupyter_string = """
 {
  "cells": [

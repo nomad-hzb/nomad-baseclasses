@@ -111,4 +111,9 @@ class PhaseFluorometryOxygen(BaseMeasurement, PlotSection):
         self.method = 'Phase Fluorometry'
         super().normalize(archive, logger)
         self.figures = self.make_figures()
-        self.figures.append(PlotlyFigure(label='Oxygen over Time', figure=json.loads(make_oxygen_plot(self.time, self.oxygen).to_json())))
+        self.figures.append(
+            PlotlyFigure(
+                label='Oxygen over Time',
+                figure=json.loads(make_oxygen_plot(self.time, self.oxygen).to_json()),
+            )
+        )

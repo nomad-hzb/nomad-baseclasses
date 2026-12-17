@@ -20,7 +20,6 @@ import numpy as np
 from nomad.datamodel.data import ArchiveSection
 from nomad.metainfo import MEnum, Quantity, Section, SubSection
 
-from ..atmosphere import Atmosphere
 from .wet_chemical_deposition import WetChemicalDeposition
 
 

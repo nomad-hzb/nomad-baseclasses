@@ -19,14 +19,15 @@
 import json
 
 import numpy as np
+from nomad.datamodel.metainfo.plot import PlotlyFigure
 from nomad.metainfo import Quantity, Section, SubSection
+
+from baseclasses.helper.potentiostat_plotly_plots import (
+    make_charge_current_density_plot,
+)
 
 from .chronoamperometry import CAProperties
 from .voltammetry import Voltammetry
-
-from nomad.datamodel.metainfo.plot import PlotlyFigure
-
-from baseclasses.helper.potentiostat_plotly_plots import make_charge_current_density_plot
 
 
 class CCProperties(CAProperties):
@@ -49,4 +50,8 @@ class Chronocoulometry(Voltammetry):
         fig = make_charge_current_density_plot(
             self.time, self.current_density, self.charge_density
         )
-        self.figures.append(PlotlyFigure(label='Charge and Current Density', figure=json.loads(fig.to_json())))
+        self.figures.append(
+            PlotlyFigure(
+                label='Charge and Current Density', figure=json.loads(fig.to_json())
+            )
+        )

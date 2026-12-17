@@ -84,4 +84,6 @@ class InfraredSpectroscopy(BaseMeasurement, PlotSection):
         fig = make_xy_plot(
             self.wave_number, self.absorbance, 'Absorbance', 'Wave Number', 'Absorbance'
         )
-        self.figures.append(PlotlyFigure(label='Absorbance', figure=json.loads(fig.to_json())))
+        self.figures.append(
+            PlotlyFigure(label='Absorbance', figure=json.loads(fig.to_json()))
+        )

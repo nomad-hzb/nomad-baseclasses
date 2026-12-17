@@ -106,4 +106,6 @@ class Raman(BaseMeasurement, PlotSection):
         fig = make_raman_plot(
             self.raman_shift, self.intensity, self.peaks_raman, self.peaks_intensity
         )
-        self.figures.append(PlotlyFigure(label='Raman Spectrum', figure=json.loads(fig.to_json())))
+        self.figures.append(
+            PlotlyFigure(label='Raman Spectrum', figure=json.loads(fig.to_json()))
+        )

@@ -99,8 +99,10 @@ class Substrate(Entity):
     )
 
     number_of_pixels = Quantity(
-        type=np.dtype(np.float64), shape=[], a_eln=dict(component='NumberEditQuantity'),
-        description='Number of pixels/cells.'
+        type=np.dtype(np.float64),
+        shape=[],
+        a_eln=dict(component='NumberEditQuantity'),
+        description='Number of pixels/cells.',
     )
 
     substrate = Quantity(

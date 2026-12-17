@@ -331,20 +331,19 @@ class SolarCellJV(PlotSection):
     n_values = Quantity(type=int, derived=derive_n_values)
 
     def update_results(self, archive):
+        solar_cell_result_section = archive.results.properties.optoelectronic.solar_cell
         if self.open_circuit_voltage is not None:
-            archive.results.properties.optoelectronic.solar_cell.open_circuit_voltage = self.open_circuit_voltage
+            solar_cell_result_section.open_circuit_voltage = self.open_circuit_voltage
         if self.short_circuit_current_density is not None:
-            archive.results.properties.optoelectronic.solar_cell.short_circuit_current_density = self.short_circuit_current_density
+            solar_cell_result_section.short_circuit_current_density = (
+                self.short_circuit_current_density
+            )
         if self.fill_factor is not None:
-            archive.results.properties.optoelectronic.solar_cell.fill_factor = (
-                self.fill_factor
-            )
+            solar_cell_result_section.fill_factor = self.fill_factor
         if self.efficiency is not None:
-            archive.results.properties.optoelectronic.solar_cell.efficiency = (
-                self.efficiency
-            )
+            solar_cell_result_section.efficiency = self.efficiency
         if self.light_intensity is not None:
-            archive.results.properties.optoelectronic.solar_cell.illumination_intensity = self.light_intensity
+            solar_cell_result_section.illumination_intensity = self.light_intensity
 
     def normalize(self, archive, logger):
         super().normalize(archive, logger)

@@ -15,21 +15,22 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 #
+
+import json
+
 import numpy as np
 from nomad.datamodel.data import ArchiveSection
 from nomad.datamodel.metainfo.basesections import (
-    CompositeSystem,
     CompositeSystemReference,
     Measurement,
 )
+from nomad.datamodel.metainfo.plot import PlotlyFigure, PlotSection
 from nomad.datamodel.results import Material, Results
 from nomad.metainfo import Quantity, Reference, Section, SubSection
 from nomad_material_processing.combinatorial import (
     CombinatorialLibrary,
     CombinatorialSample,
 )
-
-from nomad.datamodel.metainfo.plot import PlotlyFigure, PlotSection
 
 from baseclasses.helper.plotly_plots import make_xy_plot
 
@@ -159,7 +160,8 @@ class XRayDiffraction(CombinatorialProperty):
     m_def = Section(
         label_quantity='name',
         links=['https://w3id.org/nfdi4cat/voc4cat_0000077'],
-        description='A technique which analyses the diffraction pattern produced when X-rays are scattered by a sample bombarded by a focused electron beam.',
+        description='A technique which analyses the diffraction pattern produced '
+        'when X-rays are scattered by a sample bombarded by a focused electron beam.',
     )
 
     def derive_n_values(self):
@@ -210,7 +212,11 @@ class Formula(CombinatorialProperty):
 
 
 class CatalysisXYSample(CombinatorialSample, PlotSection):
-    """A spatially defined point on the sample, identified by its XY coordinates, that represents a single material variant with specific composition, thickness, or processing conditions."""
+    """
+    A spatially defined point on the sample, identified by its XY coordinates,
+    that represents a single material variant with specific
+    composition, thickness, or processing conditions.
+    """
 
     synthesis_variation = SubSection(section_def=SynthesisVariation, repeats=True)
     formula = SubSection(section_def=Formula)
@@ -231,7 +237,9 @@ class CatalysisXYSample(CombinatorialSample, PlotSection):
 
 
 class CatalysisSample(CombinatorialLibrary):
-    """A representative part of a material of interest on which observations are made."""
+    """
+    A representative part of a material of interest on which observations are made.
+    """
 
     m_def = Section(links=['https://w3id.org/nfdi4cat/voc4cat_0005056'])
     active_area = Quantity(

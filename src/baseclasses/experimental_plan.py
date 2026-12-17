@@ -144,7 +144,7 @@ class Step(ArchiveSection):
                     p.parameter_unit = get_unit(
                         self.process_reference, p.parameter_path
                     )
-                except:
+                except Exception:
                     logger.warning(
                         f'{p.parameter_path} is not valid, cant find correct unit',
                         normalizer=self.__class__.__name__,

@@ -2,6 +2,7 @@ import plotly.graph_objects as go
 
 from .plotly_plots import _axis_title, _side_legend, _unit_str, _units_label
 
+
 def make_current_over_voltage_plot(current, voltage):
     if current is None or voltage is None:
         return go.Figure().update_layout(

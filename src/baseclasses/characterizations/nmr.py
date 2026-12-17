@@ -18,10 +18,9 @@
 
 import numpy as np
 from nomad.datamodel.data import ArchiveSection
-from nomad.datamodel.metainfo.basesections import MeasurementResult
 from nomad.metainfo import Quantity, Section, SubSection
 
-from .. import BaseMeasurement, LibraryMeasurement
+from .. import BaseMeasurement
 
 
 class NMRData(ArchiveSection):
