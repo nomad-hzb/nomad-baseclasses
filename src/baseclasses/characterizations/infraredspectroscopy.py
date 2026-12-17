@@ -16,15 +16,19 @@
 # limitations under the License.
 #
 
+import json
 import os
 
 import numpy as np
+from nomad.datamodel.metainfo.plot import PlotlyFigure, PlotSection
 from nomad.metainfo import Quantity
+
+from baseclasses.helper.plotly_plots import make_multi_quantity_plot, make_xy_plot
 
 from .. import BaseMeasurement
 
 
-class InfraredSpectroscopy(BaseMeasurement):
+class InfraredSpectroscopy(BaseMeasurement, PlotSection):
     data_file = Quantity(
         type=str,
         a_eln=dict(component='FileEditQuantity'),
@@ -34,30 +38,12 @@ class InfraredSpectroscopy(BaseMeasurement):
     absorbance = Quantity(
         type=np.dtype(np.float64),
         shape=['n_values'],
-        a_plot=[
-            {
-                'label': 'Absorbance',
-                'x': 'wave_number',
-                'y': 'absorbance',
-                'layout': {'yaxis': {'type': 'lin', 'title': 'Absorbance'}},
-                'config': {'editable': True, 'scrollZoom': True},
-            }
-        ],
     )
 
     wave_number = Quantity(
         type=np.dtype(np.float64),
         shape=['n_values'],
         unit='1/cm',
-        a_plot=[
-            {
-                'label': 'Absorbance',
-                'x': 'wave_number',
-                'y': 'absorbance',
-                'layout': {'yaxis': {'type': 'lin', 'title': 'Absorbance'}},
-                'config': {'editable': True, 'scrollZoom': True},
-            }
-        ],
     )
 
     def derive_n_values(self):
@@ -66,6 +52,17 @@ class InfraredSpectroscopy(BaseMeasurement):
         return 0
 
     n_values = Quantity(type=int, derived=derive_n_values)
+
+    def make_figures(self):
+        fig = make_multi_quantity_plot(
+            'Absorbance over Wave number',
+            self.wave_number,
+            'Wave number',
+            {'Absorbance': self.absorbance},
+        )
+        if not fig.data:
+            return []
+        return [PlotlyFigure(label='Absorbance', figure=json.loads(fig.to_json()))]
 
     def normalize(self, archive, logger):
         super().normalize(archive, logger)
@@ -82,3 +79,9 @@ class InfraredSpectroscopy(BaseMeasurement):
 
             except Exception as e:
                 logger.error(e)
+
+        self.figures = self.make_figures()
+        fig = make_xy_plot(
+            self.wave_number, self.absorbance, 'Absorbance', 'Wave Number', 'Absorbance'
+        )
+        self.figures.append(PlotlyFigure(label='Absorbance', figure=json.loads(fig.to_json())))

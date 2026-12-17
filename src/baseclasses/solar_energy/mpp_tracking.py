@@ -16,6 +16,8 @@
 # limitations under the License.
 #
 
+import json
+
 import numpy as np
 import plotly.graph_objects as go
 from nomad.datamodel.data import ArchiveSection
@@ -23,6 +25,8 @@ from nomad.datamodel.metainfo.basesections import MeasurementResult
 from nomad.datamodel.metainfo.plot import PlotlyFigure, PlotSection
 from nomad.metainfo import Datetime, MEnum, Quantity, Section, SubSection
 from nomad.units import ureg
+
+from baseclasses.helper.plotly_plots import make_multi_quantity_plot
 
 from .. import BaseMeasurement
 
@@ -179,7 +183,7 @@ class FitParameter(ArchiveSection):
     )
 
 
-class StabilityFiguresOfMerit(MeasurementResult):
+class StabilityFiguresOfMerit(PlotSection, MeasurementResult):
     """
     Perovskite solar cell stability figures of merit. More information can be found in
     the publication Consensus statement for stability assessment and reporting for
@@ -207,7 +211,8 @@ class StabilityFiguresOfMerit(MeasurementResult):
         shape=[],
         description="""
             The time after which the cell performance has degraded by 5 % with respect
-            to the reached efficiency after a possbile burn in phase.  Calculated by fitting.
+            to the reached efficiency after a possbile burn in phase.
+            Calculated by fitting.
         - If there are uncertainties, only state the best estimate, e.g. write
         1000 and not 950-1050
         - If unknown or not applicable, leave this field empty.
@@ -235,7 +240,8 @@ class StabilityFiguresOfMerit(MeasurementResult):
         shape=[],
         description="""
              The time after which the cell performance has degraded by 20 % with respect
-            to the reached efficiency after a possbile burn in phase.  Calculated by fitting.
+            to the reached efficiency after a possbile burn in phase.
+            Calculated by fitting.
         - If there are uncertainties, only state the best estimate, e.g.
         write 1000 and not 950-1050
         - If unknown or not applicable, leave this field empty.
@@ -273,7 +279,8 @@ class StabilityFiguresOfMerit(MeasurementResult):
         unit=('mW/cm**2'),
         shape=[],
         description="""
-             The power density at the initial time of the measurement. Calculated by fitting.
+             The power density at the initial time of the measurement.
+             Calculated by fitting.
         """,
         a_eln=dict(component='NumberEditQuantity'),
     )
@@ -283,7 +290,8 @@ class StabilityFiguresOfMerit(MeasurementResult):
         unit=('mW/cm**2'),
         shape=[],
         description="""
-             The power density at the initial time of the measurement. Calculated directly on the raw data.
+             The power density at the initial time of the measurement.
+             Calculated directly on the raw data.
         """,
         a_eln=dict(component='NumberEditQuantity'),
     )
@@ -293,7 +301,8 @@ class StabilityFiguresOfMerit(MeasurementResult):
         unit=('mW/cm**2'),
         shape=[],
         description="""
-            The power density at the initial stabilization time of the measurement. Calculated  by fitting.
+            The power density at the initial stabilization time of the
+            measurement. Calculated  by fitting.
             This is the maximal power density reached on the fitted data.
 
         """,
@@ -305,7 +314,8 @@ class StabilityFiguresOfMerit(MeasurementResult):
         unit=('mW/cm**2'),
         shape=[],
         description="""
-             The power density at the initial stabilization time of the measurement. Calculated directly on the raw data.
+             The power density at the initial stabilization time of the
+             measurement. Calculated directly on the raw data.
              This is the maximal power density reached on the raw data.
         """,
         a_eln=dict(component='NumberEditQuantity'),
@@ -367,18 +377,6 @@ class StabilityFiguresOfMerit(MeasurementResult):
             fitted_time. Resampled to a suggested {FITTED_CURVE_POINTS} points
             rather than full resolution, to keep storage cheap.
         """,
-        a_plot=[
-            {
-                'label': 'Fitted power density',
-                'x': 'fitted_time',
-                'y': 'fitted_power_density',
-                'layout': {
-                    'yaxis': {'fixedrange': False},
-                    'xaxis': {'fixedrange': False},
-                },
-                'config': {'editable': True, 'scrollZoom': True},
-            }
-        ],
     )
 
     fit_parameters = SubSection(section_def=FitParameter, repeats=True)
@@ -438,6 +436,26 @@ class StabilityFiguresOfMerit(MeasurementResult):
         a_eln=dict(component='DateTimeEditQuantity'),
     )
 
+    def normalize(self, archive, logger):
+        super().normalize(archive, logger)
+        has_fit = (
+            self.fitted_time is not None
+            and self.fitted_power_density is not None
+            and len(self.fitted_time) > 0
+        )
+        if not has_fit:
+            self.figures = []
+            return
+        fig = make_multi_quantity_plot(
+            'Fitted power density over time',
+            self.fitted_time,
+            'Time',
+            {'Fitted power density': self.fitted_power_density},
+        )
+        self.figures = [
+            PlotlyFigure(label='Fitted Power Density', figure=json.loads(fig.to_json()))
+        ]
+
 
 class MPPTracking(BaseMeasurement, PlotSection):
     """
@@ -464,18 +482,6 @@ class MPPTracking(BaseMeasurement, PlotSection):
         description='Power density array of the MPP tracking measurement',
         shape=['*'],
         unit='mW/cm**2',
-        a_plot=[
-            {
-                'label': 'Power Density',
-                'x': 'time',
-                'y': 'power_density',
-                'layout': {
-                    'yaxis': {'fixedrange': False},
-                    'xaxis': {'fixedrange': False},
-                },
-                'config': {'editable': True, 'scrollZoom': True},
-            }
-        ],
     )
 
     voltage = Quantity(
@@ -483,36 +489,12 @@ class MPPTracking(BaseMeasurement, PlotSection):
         description='Voltage array of the MPP tracking measurement',
         shape=['*'],
         unit='V',
-        a_plot=[
-            {
-                'label': 'Voltage',
-                'x': 'time',
-                'y': 'voltage',
-                'layout': {
-                    'yaxis': {'fixedrange': False},
-                    'xaxis': {'fixedrange': False},
-                },
-                'config': {'editable': True, 'scrollZoom': True},
-            }
-        ],
     )
 
     efficiency = Quantity(
         type=np.dtype(np.float64),
         description='Efficiency array of the MPP tracking measurement',
         shape=['*'],
-        a_plot=[
-            {
-                'label': 'PCE',
-                'x': 'time',
-                'y': 'efficiency',
-                'layout': {
-                    'yaxis': {'fixedrange': False},
-                    'xaxis': {'fixedrange': False},
-                },
-                'config': {'editable': True, 'scrollZoom': True},
-            }
-        ],
     )
 
     current_density = Quantity(
@@ -520,26 +502,39 @@ class MPPTracking(BaseMeasurement, PlotSection):
         description='Current density array of the MPP tracking measurement',
         shape=['*'],
         unit='mA/cm^2',
-        a_plot=[
-            {
-                'label': 'Current Density',
-                'x': 'time',
-                'y': 'current_density',
-                'layout': {
-                    'yaxis': {'fixedrange': False},
-                    'xaxis': {'fixedrange': False},
-                },
-                'config': {'editable': True, 'scrollZoom': True},
-            }
-        ],
     )
 
     properties = SubSection(section_def=MPPTrackingProperties)
     results = SubSection(section_def=StabilityFiguresOfMerit, repeats=True)
 
-    def make_mppt_figure(
-        self, T95, T80, Ts95, Ts80, t_at_p_max, power_density_abs_filtered
-    ):
+    def plot_groups(self):
+        """
+        Groups of quantities that are plotted together over the time, as list of
+        (label, {name: quantity}).
+        """
+        return [
+            ('Power Density', {'Power density': self.power_density}),
+            ('Voltage', {'Voltage': self.voltage}),
+            ('PCE', {'PCE': self.efficiency}),
+            ('Current Density', {'Current density': self.current_density}),
+        ]
+
+    def make_figures(self):
+        figures = []
+        for label, quantities in self.plot_groups():
+            fig = make_multi_quantity_plot(label, self.time, 'Time', quantities)
+            if fig.data:
+                figures.append(
+                    PlotlyFigure(label=label, figure=json.loads(fig.to_json()))
+                )
+        return figures
+
+    def make_mppt_figure(self, thresholds, power_density_abs_filtered):
+        """
+        Figure of the power density over time. `thresholds` is a dict
+        {label: time} of the times that are marked by a vertical line, times
+        that are None are skipped.
+        """
         # Base trace
         fig = go.Figure()
         fig.add_trace(
@@ -561,14 +556,7 @@ class MPPTracking(BaseMeasurement, PlotSection):
         )
 
         # Add vertical lines for thresholds
-        line_specs = [
-            (T95, 'T95'),
-            (T80, 'T80'),
-            (Ts95, 'Ts95'),
-            (Ts80, 'Ts80'),
-            (t_at_p_max, 'IST'),
-        ]
-        for x_val, label in line_specs:
+        for label, x_val in thresholds.items():
             if x_val is None:
                 continue
             fig.add_vline(
@@ -589,18 +577,21 @@ class MPPTracking(BaseMeasurement, PlotSection):
 
     def calculate_window_size(self):
         """
-        Calculate the window size for the savgol filter based on the length (measurement_duration and number of points) 
-        and sampling interval of the power density array. If no sampling interval is set in the 
-        parser, it is estimated from measurement_duration_s and number_of_points.
+        Calculate the window size for the savgol filter based on the length
+        (measurement_duration and number of points) and sampling interval of the
+        power density array. If no sampling interval is set in the parser, it is
+        estimated from measurement_duration_s and number_of_points.
         Possible cases for different window lengths:
         - Short MPP tracking 5s - 120 minutes: smooth over approximately 1 minute
-        - Long MPP tracking with sampling_interval_s < 3600s: smooth over approximately 1 hour
-        - Long MPP tracking with sampling_interval_s >= 3600s: smooth over approximately 1 day
+        - Long MPP tracking with sampling_interval_s < 3600s: smooth over
+          approximately 1 hour
+        - Long MPP tracking with sampling_interval_s >= 3600s: smooth over
+          approximately 1 day
         """
         power_density_abs = np.abs(self.power_density)
         number_of_points = len(power_density_abs)
         if number_of_points < SAVGOL_MIN_WINDOW:
-           raise ValueError(
+            raise ValueError(
                 f'Insufficient data points for savgol filter. At least '
                 f'{SAVGOL_MIN_WINDOW} points are required.'
             )
@@ -625,7 +616,6 @@ class MPPTracking(BaseMeasurement, PlotSection):
         if sampling_interval_s is None or sampling_interval_s <= 0:
             sampling_interval_s = measurement_duration_s / max(number_of_points - 1, 1)
 
-            
         if measurement_duration_s <= SHORT_MEASUREMENT_SECONDS:
             target_duration = MINUTE_SMOOTHING_SECONDS
         else:
@@ -635,7 +625,6 @@ class MPPTracking(BaseMeasurement, PlotSection):
                 else HOURLY_SMOOTHING_SECONDS
             )
         window_size = round(target_duration / sampling_interval_s)
-                
 
         window_size = max(window_size, SAVGOL_MIN_WINDOW)
         window_size = min(window_size, number_of_points)
@@ -708,6 +697,7 @@ class MPPTracking(BaseMeasurement, PlotSection):
     def normalize(self, archive, logger):
         self.method = 'MPP Tracking'
         super().normalize(archive, logger)
+        figures = self.make_figures()
         if self.time is not None and self.power_density is not None:
             (
                 T95,
@@ -784,16 +774,18 @@ class MPPTracking(BaseMeasurement, PlotSection):
                 else 'automatic'
             )
 
-            fig1 = self.make_mppt_figure(
-                self.results[0].T95,
-                self.results[0].T80,
-                self.results[0].Ts95,
-                self.results[0].Ts80,
-                self.results[0].initial_stabilization_time,
-                power_density_abs_filtered,
-            )
-            self.figures = [
+            thresholds = {
+                'T95': self.results[0].T95,
+                'T80': self.results[0].T80,
+                'Ts95': self.results[0].Ts95,
+                'Ts80': self.results[0].Ts80,
+                'IST': self.results[0].initial_stabilization_time,
+            }
+            fig1 = self.make_mppt_figure(thresholds, power_density_abs_filtered)
+            figures.append(
                 PlotlyFigure(
                     label='Figure of Merits for Stability', figure=fig1.to_plotly_json()
                 )
-            ]
+            )
+            self.results[0].normalize(archive, logger)
+        self.figures = figures

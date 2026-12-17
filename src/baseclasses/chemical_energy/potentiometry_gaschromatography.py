@@ -16,15 +16,35 @@
 # limitations under the License.
 #
 
+import json
+
 import numpy as np
 from nomad.datamodel.data import ArchiveSection
 from nomad.datamodel.metainfo.basesections import CompositeSystemReference
-from nomad.datamodel.metainfo.plot import PlotSection
+from nomad.datamodel.metainfo.plot import PlotlyFigure, PlotSection
 from nomad.metainfo import Datetime, Quantity, Section, SubSection
 from nomad.units import ureg
 
+from baseclasses.helper.plotly_plots import AxisOptions, make_multi_quantity_plot
+
 from .. import BaseMeasurement, ReadableIdentifiersCustom
 from .cesample import build_initial_id, create_id
+
+
+def _make_figures(x, groups):
+    """
+    One PlotlyFigure per group of quantities, plotted over the time `x` (a list of
+    datetimes). `groups` is a list of (label, {name: quantity}), groups without
+    data are left out.
+    """
+    figures = []
+    for label, quantities in groups:
+        fig = make_multi_quantity_plot(
+            label, x, 'Time', quantities, AxisOptions(x_title='Time')
+        )
+        if fig.data:
+            figures.append(PlotlyFigure(label=label, figure=json.loads(fig.to_json())))
+    return figures
 
 
 class NECCFeedGas(ArchiveSection):
@@ -278,79 +298,31 @@ class GasChromatographyMeasurement(ArchiveSection):
     )
 
 
-class NECCPotentiostatMeasurement(ArchiveSection):
+class NECCPotentiostatMeasurement(PlotSection, ArchiveSection):
     datetime = Quantity(type=Datetime, shape=['*'])
 
     current = Quantity(
         type=np.dtype(np.float64),
         shape=['*'],
         unit='mA',
-        a_plot=[
-            {
-                'label': 'Current',
-                'x': 'datetime',
-                'y': 'current',
-                'layout': {
-                    'yaxis': {'fixedrange': False},
-                    'xaxis': {'fixedrange': False},
-                },
-                'config': {'editable': True, 'scrollZoom': True},
-            }
-        ],
     )
 
     working_electrode_potential = Quantity(
         type=np.dtype(np.float64),
         shape=['*'],
         unit='V',
-        a_plot=[
-            {
-                'label': 'Working Electrode Potential (Ewe)',
-                'x': 'datetime',
-                'y': 'working_electrode_potential',
-                'layout': {
-                    'yaxis': {'fixedrange': False},
-                    'xaxis': {'fixedrange': False},
-                },
-                'config': {'editable': True, 'scrollZoom': True},
-            }
-        ],
     )
 
     counter_electrode_potential = Quantity(
         type=np.dtype(np.float64),
         shape=['*'],
         unit='V',
-        a_plot=[
-            {
-                'label': 'Counter Electrode Potential (Ece)',
-                'x': 'datetime',
-                'y': 'counter_electrode_potential',
-                'layout': {
-                    'yaxis': {'fixedrange': False},
-                    'xaxis': {'fixedrange': False},
-                },
-                'config': {'editable': True, 'scrollZoom': True},
-            }
-        ],
     )
 
     ewe_ece_difference = Quantity(
         type=np.dtype(np.float64),
         shape=['*'],
         unit='V',
-        a_plot=[
-            {
-                'label': 'Ewe - Ece',
-                'x': 'datetime',
-                'y': 'ewe_ece_difference',
-                'layout': {
-                    'yaxis': {'fixedrange': False},
-                    'xaxis': {'fixedrange': False},
-                },
-                'config': {'editable': True, 'scrollZoom': True},
-            }
-        ],
     )
 
     capacity = Quantity(
@@ -423,113 +395,72 @@ class NECCPotentiostatMeasurement(ArchiveSection):
         self.maximum_capacity = (
             max(self.capacity) if self.capacity is not None else None
         )
+        self.figures = _make_figures(
+            self.datetime,
+            [
+                ('Current', {'Current': self.current}),
+                (
+                    'Working Electrode Potential (Ewe)',
+                    {'Ewe': self.working_electrode_potential},
+                ),
+                (
+                    'Counter Electrode Potential (Ece)',
+                    {'Ece': self.counter_electrode_potential},
+                ),
+                ('Ewe - Ece', {'Ewe - Ece': self.ewe_ece_difference}),
+            ],
+        )
 
 
 class ThermocoupleMeasurement(PlotSection, ArchiveSection):
-    m_def = Section(
-        a_plotly_graph_object=[
-            {
-                'label': 'Anode/Cathode Temperatures',
-                'data': [
-                    {
-                        'method': 'line',
-                        'name': 'Cathode',
-                        'x': '#datetime',
-                        'y': '#temperature_cathode',
-                    },
-                    {
-                        'method': 'line',
-                        'name': 'Anode',
-                        'x': '#datetime',
-                        'y': '#temperature_anode',
-                    },
-                ],
-                'layout': {
-                    'title': {'text': 'Anode and Cathode Temperature over Time'},
-                    'xaxis': {'title': {'text': 'Time'}},
-                    'yaxis': {'title': {'text': 'Temperature'}},
-                    'showlegend': True,
-                },
-            }
-        ]
-    )
-
     datetime = Quantity(type=Datetime, shape=['*'])
 
     pressure = Quantity(
         type=np.dtype(np.float64),
         shape=['*'],
         unit='bar',
-        a_plot=[
-            {
-                'label': 'Pressure (in barg)',
-                'x': 'datetime',
-                'y': 'pressure',
-                'layout': {
-                    'yaxis': {'fixedrange': False},
-                    'xaxis': {'fixedrange': False},
-                },
-                'config': {'editable': True, 'scrollZoom': True},
-            }
-        ],
     )
 
     temperature_cathode = Quantity(
         type=np.dtype(np.float64),
         shape=['*'],
         unit='°C',
-        a_plot=[
-            {
-                'label': 'Temperature Cathode',
-                'x': 'datetime',
-                'y': 'temperature_cathode',
-                'layout': {
-                    'yaxis': {'fixedrange': False},
-                    'xaxis': {'fixedrange': False},
-                },
-                'config': {'editable': True, 'scrollZoom': True},
-            }
-        ],
     )
 
     temperature_anode = Quantity(
         type=np.dtype(np.float64),
         shape=['*'],
         unit='°C',
-        a_plot=[
-            {
-                'label': 'Temperature Anode',
-                'x': 'datetime',
-                'y': 'temperature_anode',
-                'layout': {
-                    'yaxis': {'fixedrange': False},
-                    'xaxis': {'fixedrange': False},
-                },
-                'config': {'editable': True, 'scrollZoom': True},
-            }
-        ],
     )
 
+    def normalize(self, archive, logger):
+        super().normalize(archive, logger)
+        self.figures = _make_figures(
+            self.datetime,
+            [
+                (
+                    'Anode/Cathode Temperatures',
+                    {
+                        'Cathode': self.temperature_cathode,
+                        'Anode': self.temperature_anode,
+                    },
+                ),
+                ('Pressure (in barg)', {'Pressure': self.pressure}),
+            ],
+        )
 
-class PHMeasurement(ArchiveSection):
+
+class PHMeasurement(PlotSection, ArchiveSection):
     datetime = Quantity(type=Datetime, shape=['*'])
 
     ph_value = Quantity(
         type=np.dtype(np.float64),
         shape=['*'],
-        a_plot=[
-            {
-                'label': 'pH',
-                'x': 'datetime',
-                'y': 'ph_value',
-                'layout': {
-                    'yaxis': {'fixedrange': False, 'title': {'text': 'pH'}},
-                    'xaxis': {'fixedrange': False},
-                },
-                'config': {'editable': True, 'scrollZoom': True},
-            }
-        ],
     )
+
+    def normalize(self, archive, logger):
+        super().normalize(archive, logger)
+        self.figures = _make_figures(self.datetime, [('pH', {'pH': self.ph_value})])
 
 
 class LiquidFEResults(ArchiveSection):
@@ -589,7 +520,7 @@ class HPLCMeasurement(ArchiveSection):
     liquid_fe = SubSection(section_def=LiquidFEResults, repeats=True)
 
 
-class GasFEResults(ArchiveSection):
+class GasFEResults(PlotSection, ArchiveSection):
     m_def = Section(label_quantity='gas_type')
 
     gas_type = Quantity(
@@ -608,18 +539,6 @@ class GasFEResults(ArchiveSection):
     faradaic_efficiency = Quantity(
         type=np.dtype(np.float64),
         shape=['*'],
-        a_plot=[
-            {
-                'label': 'FE over time',
-                'x': 'datetime',
-                'y': 'faradaic_efficiency',
-                'layout': {
-                    'yaxis': {'fixedrange': False},
-                    'xaxis': {'fixedrange': False},
-                },
-                'config': {'editable': True, 'scrollZoom': True},
-            }
-        ],
         unit='%',
         a_eln=dict(
             defaultDisplayUnit='%',
@@ -666,6 +585,11 @@ class GasFEResults(ArchiveSection):
             self.minimum_fe = np.min(self.faradaic_efficiency)
             self.maximum_fe = np.max(self.faradaic_efficiency)
             self.variance_fe = np.var(self.faradaic_efficiency)
+
+        label = f'FE of {self.gas_type} over time' if self.gas_type else 'FE over time'
+        self.figures = _make_figures(
+            self.datetime, [(label, {'Faradaic efficiency': self.faradaic_efficiency})]
+        )
 
 
 class PotentiometryGasChromatographyResults(ArchiveSection):

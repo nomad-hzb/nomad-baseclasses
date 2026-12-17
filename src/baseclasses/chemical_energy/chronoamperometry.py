@@ -96,24 +96,9 @@ class CAProperties(PotentiostatProperties):
 
 
 class CAPropertiesWithData(CAProperties):
-    m_def = Section(
-        label_quantity='name',
-        a_plot=[
-            {
-                'label': 'Current',
-                'x': 'data/time',
-                'y': 'data/current',
-                'layout': {
-                    'yaxis': {'fixedrange': False},
-                    'xaxis': {'fixedrange': False},
-                },
-                'config': {
-                    'scrollZoom': True,
-                    'staticPlot': False,
-                },
-            }
-        ],
-    )
+    # The plots (current, voltage, ...) are created by the `data` subsection,
+    # a VoltammetryCycle, which plots itself.
+    m_def = Section(label_quantity='name')
 
     data_file = Quantity(
         type=str,

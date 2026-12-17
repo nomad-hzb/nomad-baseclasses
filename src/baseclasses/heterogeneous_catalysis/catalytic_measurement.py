@@ -16,13 +16,30 @@
 # limitations under the License.
 #
 
+import json
 import os
 
 import numpy as np
 from nomad.datamodel.data import ArchiveSection
+from nomad.datamodel.metainfo.plot import PlotlyFigure, PlotSection
 from nomad.metainfo import Quantity, Section, SubSection
 
+from baseclasses.helper.plotly_plots import AxisOptions, make_multi_quantity_plot
+
 from .. import MeasurementOnSample
+
+
+def _by_name(sections, quantity_name):
+    """
+    {name: quantity} of the sections (reactants or products), sections that do not
+    have a name are numbered.
+    """
+    return {
+        (section.name or f'{type(section).__name__} {idx}'): getattr(
+            section, quantity_name
+        )
+        for idx, section in enumerate(sections or [])
+    }
 
 
 class Reactant(ArchiveSection):
@@ -32,26 +49,26 @@ class Reactant(ArchiveSection):
     amount = Quantity(type=np.dtype(np.float64), shape=['*'])
 
 
-class Feed(ArchiveSection):
-    m_def = Section(
-        a_plot=[
-            {
-                'label': 'Feed',
-                'x': 'runs',
-                'y': ['reactants/:/amount'],
-                'layout': {
-                    'showlegend': True,
-                    'yaxis': {'fixedrange': False},
-                    'xaxis': {'fixedrange': False},
-                },
-                'config': {'editable': True, 'scrollZoom': True},
-            }
-        ]
-    )
+class Feed(PlotSection, ArchiveSection):
     flow_volume = Quantity(type=np.dtype(np.float64), shape=['*'], unit='ml/minute')
     runs = Quantity(type=np.dtype(np.float64), shape=['*'])
 
     reactants = SubSection(section_def=Reactant, repeats=True)
+
+    def normalize(self, archive, logger):
+        super().normalize(archive, logger)
+        fig = make_multi_quantity_plot(
+            'Feed',
+            self.runs,
+            'Run',
+            _by_name(self.reactants, 'amount'),
+            AxisOptions(y_label='Amount', x_title='Run'),
+        )
+        self.figures = (
+            [PlotlyFigure(label='Feed', figure=json.loads(fig.to_json()))]
+            if fig.data
+            else []
+        )
 
 
 class Product(ArchiveSection):
@@ -64,45 +81,7 @@ class Product(ArchiveSection):
     absolute_rate = Quantity(type=np.dtype(np.float64), shape=['*'])
 
 
-class CatalyticReactionData(ArchiveSection):
-    m_def = Section(
-        a_plot=[
-            {
-                'label': 'Relative exchange rate',
-                'x': 'runs',
-                'y': 'products/:/relative_rate',
-                'layout': {
-                    'showlegend': True,
-                    'yaxis': {'fixedrange': False},
-                    'xaxis': {'fixedrange': False},
-                },
-                'config': {'editable': True, 'scrollZoom': True},
-            },
-            {
-                'label': 'Selectivity',
-                'x': 'runs',
-                'y': ['c_balance', 'products/:/selectivity'],
-                'layout': {
-                    'showlegend': True,
-                    'yaxis': {'fixedrange': False},
-                    'xaxis': {'fixedrange': False},
-                },
-                'config': {'editable': True, 'scrollZoom': True},
-            },
-            {
-                'label': 'Exchange ',
-                'x': 'runs',
-                'y': 'products/:/exchange',
-                'layout': {
-                    'showlegend': True,
-                    'yaxis': {'fixedrange': False},
-                    'xaxis': {'fixedrange': False},
-                },
-                'config': {'editable': True, 'scrollZoom': True},
-            },
-        ]
-    )
-
+class CatalyticReactionData(PlotSection, ArchiveSection):
     temperature = Quantity(type=np.dtype(np.float64), shape=['*'], unit='°C')
 
     c_balance = Quantity(type=np.dtype(np.float64), shape=['*'])
@@ -110,6 +89,26 @@ class CatalyticReactionData(ArchiveSection):
     runs = Quantity(type=np.dtype(np.float64), shape=['*'])
 
     products = SubSection(section_def=Product, repeats=True)
+
+    def normalize(self, archive, logger):
+        super().normalize(archive, logger)
+        groups = [
+            ('Relative exchange rate', _by_name(self.products, 'relative_rate')),
+            (
+                'Selectivity',
+                {'C balance': self.c_balance, **_by_name(self.products, 'selectivity')},
+            ),
+            ('Exchange', _by_name(self.products, 'exchange')),
+        ]
+        figures = []
+        for label, quantities in groups:
+            options = AxisOptions(y_label=label, x_title='Run')
+            fig = make_multi_quantity_plot(label, self.runs, 'Run', quantities, options)
+            if fig.data:
+                figures.append(
+                    PlotlyFigure(label=label, figure=json.loads(fig.to_json()))
+                )
+        self.figures = figures
 
 
 class CatalyticReaction(MeasurementOnSample):
@@ -198,6 +197,10 @@ class CatalyticReaction(MeasurementOnSample):
         feed.runs = np.linspace(0, number_of_runs - 1, number_of_runs)
         cat_data.products = products
         cat_data.runs = np.linspace(0, number_of_runs - 1, number_of_runs)
+
+        # the sections are created here, so they are normalized (plotted) here
+        feed.normalize(archive, logger)
+        cat_data.normalize(archive, logger)
 
         self.feed = feed
         self.data = cat_data

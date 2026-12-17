@@ -16,15 +16,19 @@
 # limitations under the License.
 #
 
+import json
 import os
 
 import numpy as np
+from nomad.datamodel.metainfo.plot import PlotlyFigure, PlotSection
 from nomad.metainfo import Quantity
+
+from baseclasses.helper.plotly_plots import make_multi_quantity_plot, make_raman_plot
 
 from .. import BaseMeasurement
 
 
-class Raman(BaseMeasurement):
+class Raman(BaseMeasurement, PlotSection):
     data_file = Quantity(
         type=str,
         a_eln=dict(component='FileEditQuantity'),
@@ -38,30 +42,12 @@ class Raman(BaseMeasurement):
     intensity = Quantity(
         type=np.dtype(np.float64),
         shape=['n_values'],
-        a_plot=[
-            {
-                'label': 'Intensity',
-                'x': 'raman_shift',
-                'y': 'intensity',
-                'layout': {'yaxis': {'type': 'lin', 'title': 'Intensity'}},
-                'config': {'editable': True, 'scrollZoom': True},
-            }
-        ],
     )
 
     raman_shift = Quantity(
         type=np.dtype(np.float64),
         shape=['n_values'],
         unit='1/cm',
-        a_plot=[
-            {
-                'label': 'Intensity',
-                'x': 'raman_shift',
-                'y': 'intensity',
-                'layout': {'yaxis': {'type': 'lin', 'title': 'Intensity'}},
-                'config': {'editable': True, 'scrollZoom': True},
-            }
-        ],
     )
 
     peaks_raman = Quantity(
@@ -81,6 +67,17 @@ class Raman(BaseMeasurement):
         return 0
 
     n_values = Quantity(type=int, derived=derive_n_values)
+
+    def make_figures(self):
+        fig = make_multi_quantity_plot(
+            'Intensity over Raman Shift',
+            self.raman_shift,
+            'Raman shift',
+            {'Intensity': self.intensity},
+        )
+        if not fig.data:
+            return []
+        return [PlotlyFigure(label='Intensity', figure=json.loads(fig.to_json()))]
 
     def normalize(self, archive, logger):
         super().normalize(archive, logger)
@@ -103,3 +100,10 @@ class Raman(BaseMeasurement):
 
             except Exception as e:
                 logger.error(e)
+
+        self.figures = self.make_figures()
+        super().normalize(archive, logger)
+        fig = make_raman_plot(
+            self.raman_shift, self.intensity, self.peaks_raman, self.peaks_intensity
+        )
+        self.figures.append(PlotlyFigure(label='Raman Spectrum', figure=json.loads(fig.to_json())))

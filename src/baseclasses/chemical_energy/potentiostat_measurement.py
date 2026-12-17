@@ -161,18 +161,6 @@ class VoltammetryCycle(ArchiveSection):
         type=np.dtype(np.float64),
         shape=['*'],
         unit='mA',
-        a_plot=[
-            {
-                'label': 'Current',
-                'x': 'time',
-                'y': 'current',
-                'layout': {
-                    'yaxis': {'fixedrange': False},
-                    'xaxis': {'fixedrange': False},
-                },
-                'config': {'editable': True, 'scrollZoom': True},
-            }
-        ],
     )
 
     voltage = Quantity(
@@ -180,36 +168,12 @@ class VoltammetryCycle(ArchiveSection):
         type=np.dtype(np.float64),
         shape=['*'],
         unit='V',
-        a_plot=[
-            {
-                'label': 'Voltage',
-                'x': 'time',
-                'y': 'voltage',
-                'layout': {
-                    'yaxis': {'fixedrange': False},
-                    'xaxis': {'fixedrange': False},
-                },
-                'config': {'editable': True, 'scrollZoom': True},
-            }
-        ],
     )
 
     control = Quantity(
         type=np.dtype(np.float64),
         shape=['*'],
         unit='V',
-        a_plot=[
-            {
-                'label': 'Control',
-                'x': 'time',
-                'y': 'control',
-                'layout': {
-                    'yaxis': {'fixedrange': False},
-                    'xaxis': {'fixedrange': False},
-                },
-                'config': {'editable': True, 'scrollZoom': True},
-            }
-        ],
     )
 
     charge = Quantity(
@@ -217,18 +181,6 @@ class VoltammetryCycle(ArchiveSection):
         type=np.dtype(np.float64),
         shape=['n_values'],
         unit='mC',
-        a_plot=[
-            {
-                'label': 'Charge',
-                'x': 'time',
-                'y': 'charge',
-                'layout': {
-                    'yaxis': {'fixedrange': False},
-                    'xaxis': {'fixedrange': False},
-                },
-                'config': {'editable': True, 'scrollZoom': True},
-            }
-        ],
     )
 
     current_density = Quantity(
@@ -236,18 +188,6 @@ class VoltammetryCycle(ArchiveSection):
         type=np.dtype(np.float64),
         shape=['n_values'],
         unit='mA/cm^2',
-        a_plot=[
-            {
-                'label': 'Current Density',
-                'x': 'time',
-                'y': 'current_density',
-                'layout': {
-                    'yaxis': {'fixedrange': False},
-                    'xaxis': {'fixedrange': False},
-                },
-                'config': {'editable': True, 'scrollZoom': True},
-            }
-        ],
     )
 
     voltage_rhe_uncompensated = Quantity(
@@ -255,18 +195,6 @@ class VoltammetryCycle(ArchiveSection):
         type=np.dtype(np.float64),
         shape=['n_values'],
         unit='V',
-        a_plot=[
-            {
-                'label': 'Voltage',
-                'x': 'time',
-                'y': 'voltage_rhe_uncompensated',
-                'layout': {
-                    'yaxis': {'fixedrange': False},
-                    'xaxis': {'fixedrange': False},
-                },
-                'config': {'editable': True, 'scrollZoom': True},
-            }
-        ],
     )
 
     voltage_ref_compensated = Quantity(
@@ -274,18 +202,6 @@ class VoltammetryCycle(ArchiveSection):
         type=np.dtype(np.float64),
         shape=['n_values'],
         unit='V',
-        a_plot=[
-            {
-                'label': 'Voltage',
-                'x': 'time',
-                'y': 'voltage_ref_compensated',
-                'layout': {
-                    'yaxis': {'fixedrange': False},
-                    'xaxis': {'fixedrange': False},
-                },
-                'config': {'editable': True, 'scrollZoom': True},
-            }
-        ],
     )
 
     voltage_rhe_compensated = Quantity(
@@ -293,18 +209,6 @@ class VoltammetryCycle(ArchiveSection):
         type=np.dtype(np.float64),
         shape=['n_values'],
         unit='V',
-        a_plot=[
-            {
-                'label': 'Voltage',
-                'x': 'time',
-                'y': 'voltage_rhe_compensated',
-                'layout': {
-                    'yaxis': {'fixedrange': False},
-                    'xaxis': {'fixedrange': False},
-                },
-                'config': {'editable': True, 'scrollZoom': True},
-            }
-        ],
     )
 
     export_this_cycle_to_csv = Quantity(

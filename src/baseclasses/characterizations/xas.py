@@ -24,12 +24,12 @@ from nomad.datamodel.metainfo.plot import PlotlyFigure, PlotSection
 from nomad.metainfo import Quantity, Reference, Section, SectionProxy, SubSection
 from scipy.optimize import curve_fit
 
-from baseclasses.helper.plotly_plots import make_xas_plot
+from baseclasses.helper.plotly_plots import make_multi_quantity_plot, make_xas_plot
 
 from .. import BaseMeasurement
 
 
-class XAS(BaseMeasurement):
+class XAS(BaseMeasurement, PlotSection):
     """XAS Measurement"""
 
     m_def = Section(links=['https://w3id.org/nfdi4cat/voc4cat_0000286'])
@@ -52,48 +52,18 @@ class XAS(BaseMeasurement):
         type=np.dtype(np.float64),
         unit='s',
         shape=['*'],
-        a_plot=[
-            {
-                'x': 'energy',
-                'y': 'seconds',
-                'layout': {
-                    'yaxis': {'fixedrange': False},
-                    'xaxis': {'fixedrange': False},
-                },
-            }
-        ],
     )
 
     k0 = Quantity(
         type=np.dtype(np.float64),
         shape=['*'],
         description='X-ray intensity before the sample.',
-        a_plot=[
-            {
-                'x': 'energy',
-                'y': 'k0',
-                'layout': {
-                    'yaxis': {'fixedrange': False},
-                    'xaxis': {'fixedrange': False},
-                },
-            }
-        ],
     )
 
     k1 = Quantity(
         type=np.dtype(np.float64),
         shape=['*'],
         description='X-ray intensity after the sample.',
-        a_plot=[
-            {
-                'x': 'energy',
-                'y': 'k1',
-                'layout': {
-                    'yaxis': {'fixedrange': False},
-                    'xaxis': {'fixedrange': False},
-                },
-            }
-        ],
     )
 
     k3 = Quantity(
@@ -101,24 +71,16 @@ class XAS(BaseMeasurement):
         shape=['*'],
         description='X-ray intensity after sample and after energy standard/reference '
         '(depending on the setup in the beamline). '
-        'In KMC-2 the setup in transmission mode may contain a metal foil as the energy reference '
+        'In KMC-2 the setup in transmission mode may contain a metal foil as the '
+        'energy reference '
         'while KMC-3 uses a fixed energy standard.',
-        a_plot=[
-            {
-                'x': 'energy',
-                'y': 'k3',
-                'layout': {
-                    'yaxis': {'fixedrange': False},
-                    'xaxis': {'fixedrange': False},
-                },
-            }
-        ],
     )
 
     manual_energy_shift = Quantity(
         links=['https://w3id.org/nfdi4cat/voc4cat_0008090'],
         type=np.dtype(np.float64),
-        description='Aligns the energy spectrum with a known reference like the absorption edge of a reference foil. '
+        description='Aligns the energy spectrum with a known reference like the '
+        'absorption edge of a reference foil. '
         '(true energy value = measured energy value + manual_energy_shift)',
         unit='keV',
         a_eln=dict(component='NumberEditQuantity', defaultDisplayUnit='keV'),
@@ -130,8 +92,29 @@ class XAS(BaseMeasurement):
         a_eln=dict(component='ReferenceEditQuantity'),
     )
 
+    def plot_groups(self):
+        """
+        Groups of quantities that are plotted together over the energy, as list of
+        (label, {name: quantity}). Subclasses extend this with their own quantities.
+        """
+        return [
+            ('Detector Signals', {'k0': self.k0, 'k1': self.k1, 'k3': self.k3}),
+            ('Seconds', {'Seconds': self.seconds}),
+        ]
+
+    def make_figures(self):
+        figures = []
+        for label, quantities in self.plot_groups():
+            fig = make_multi_quantity_plot(label, self.energy, 'Energy', quantities)
+            if fig.data:
+                figures.append(
+                    PlotlyFigure(label=label, figure=json.loads(fig.to_json()))
+                )
+        return figures
+
     def normalize(self, archive, logger):
         super().normalize(archive, logger)
+        self.figures = self.make_figures()
 
 
 class SiliconDriftDetector(PlotSection, ArchiveSection):
@@ -249,19 +232,18 @@ class XASWithSDD(XAS, PlotSection):
         links=['https://w3id.org/nfdi4cat/voc4cat_0008089'],
         type=np.dtype(np.float64),
         shape=['*'],
-        description='For XAS Fluorescence absorbance_of_the_sample = mean(all fluo_tlt_results from the sdd channels). '
+        description='For XAS Fluorescence absorbance_of_the_sample = '
+        'mean(all fluo_tlt_results from the sdd channels). '
         'For XAS Transmission absorbance_of_the_sample = -ln(k1 / k0) .',
-        a_plot=[
-            {
-                'x': 'energy',
-                'y': 'absorbance_of_the_sample',
-                'layout': {
-                    'yaxis': {'fixedrange': False},
-                    'xaxis': {'fixedrange': False},
-                },
-            },
-        ],
     )
+
+    def plot_groups(self):
+        return super().plot_groups() + [
+            (
+                'Absorbance of the Sample',
+                {'Absorbance of the sample': self.absorbance_of_the_sample},
+            ),
+        ]
 
     def normalize(self, archive, logger):
         super().normalize(archive, logger)
@@ -288,7 +270,7 @@ class XASWithSDD(XAS, PlotSection):
             ):
                 self.absorbance_of_the_sample = -np.log(self.k1 / self.k0)
 
-        self.figures = []
+        self.figures = self.make_figures()
         if self.sdd_parameters is not None:
             fig1 = make_xas_plot(
                 'Absorbance of Sample (FluoResult of SDD channels)',
@@ -326,16 +308,6 @@ class XASFluorescence(XAS):
         type=np.dtype(np.float64),
         shape=['*'],
         description='absorbance_of_the_reference = -ln(k1 / k0)',
-        a_plot=[
-            {
-                'x': 'energy',
-                'y': 'absorbance_of_the_reference',
-                'layout': {
-                    'yaxis': {'fixedrange': False},
-                    'xaxis': {'fixedrange': False},
-                },
-            }
-        ],
     )
 
     fluorescence_yield = Quantity(
@@ -343,17 +315,16 @@ class XASFluorescence(XAS):
         type=np.dtype(np.float64),
         shape=['*'],
         description='fluorescence_yield = k3 / k0',
-        a_plot=[
-            {
-                'x': 'energy',
-                'y': 'fluorescence_yield',
-                'layout': {
-                    'yaxis': {'fixedrange': False},
-                    'xaxis': {'fixedrange': False},
-                },
-            }
-        ],
     )
+
+    def plot_groups(self):
+        return super().plot_groups() + [
+            (
+                'Absorbance of the Reference',
+                {'Absorbance of the reference': self.absorbance_of_the_reference},
+            ),
+            ('Fluorescence Yield', {'Fluorescence yield': self.fluorescence_yield}),
+        ]
 
     def normalize(self, archive, logger):
         self.method = 'XAS Fluorescence'
@@ -365,6 +336,8 @@ class XASFluorescence(XAS):
         if self.k3 is not None and self.k0 is not None:
             self.fluorescence_yield = self.k3 / self.k0
 
+        self.figures = self.make_figures()
+
 
 class XASTransmission(XAS):
     m_def = Section(links=['https://w3id.org/nfdi4cat/voc4cat_0008081'])
@@ -374,16 +347,6 @@ class XASTransmission(XAS):
         type=np.dtype(np.float64),
         shape=['*'],
         description='absorbance_of_the_reference = -ln(k3/k1)',
-        a_plot=[
-            {
-                'x': 'energy',
-                'y': 'absorbance_of_the_reference',
-                'layout': {
-                    'yaxis': {'fixedrange': False},
-                    'xaxis': {'fixedrange': False},
-                },
-            }
-        ],
     )
 
     absorbance_of_the_sample = Quantity(
@@ -391,17 +354,18 @@ class XASTransmission(XAS):
         type=np.dtype(np.float64),
         shape=['*'],
         description='absorbance_of_the_sample = -ln(k1/k0)',
-        a_plot=[
-            {
-                'x': 'energy',
-                'y': 'absorbance_of_the_sample',
-                'layout': {
-                    'yaxis': {'fixedrange': False},
-                    'xaxis': {'fixedrange': False},
-                },
-            }
-        ],
     )
+
+    def plot_groups(self):
+        return super().plot_groups() + [
+            (
+                'Absorbance',
+                {
+                    'Sample': self.absorbance_of_the_sample,
+                    'Reference': self.absorbance_of_the_reference,
+                },
+            ),
+        ]
 
     def normalize(self, archive, logger):
         self.method = 'XAS Transmission'
@@ -412,3 +376,5 @@ class XASTransmission(XAS):
 
         if self.k1 is not None and self.k0 is not None:
             self.absorbance_of_the_reference = -np.log(self.k3 / self.k1)
+
+        self.figures = self.make_figures()

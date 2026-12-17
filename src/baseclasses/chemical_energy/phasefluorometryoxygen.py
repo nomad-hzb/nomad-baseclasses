@@ -16,16 +16,20 @@
 # limitations under the License.
 #
 
+import json
 
 import numpy as np
+from nomad.datamodel.metainfo.plot import PlotlyFigure, PlotSection
 from nomad.metainfo import Quantity, Reference
+
+from baseclasses.helper.plotly_plots import make_multi_quantity_plot, make_oxygen_plot
 
 from .. import BaseMeasurement
 from .cesample import ElectroChemicalSetup, Environment
 from .potentiostat_measurement import PotentiostatMeasurement
 
 
-class PhaseFluorometryOxygen(BaseMeasurement):
+class PhaseFluorometryOxygen(BaseMeasurement, PlotSection):
     data_file = Quantity(
         type=str,
         a_eln=dict(component='FileEditQuantity'),
@@ -55,91 +59,56 @@ class PhaseFluorometryOxygen(BaseMeasurement):
         type=np.dtype(np.float64),
         shape=['n_values'],
         unit='umol/L',
-        a_plot=[
-            {
-                'label': 'Current',
-                'x': 'time',
-                'y': 'oxygen',
-                'layout': {
-                    'yaxis': {'fixedrange': False},
-                    'xaxis': {'fixedrange': False},
-                },
-                'config': {'editable': True, 'scrollZoom': True},
-            }
-        ],
     )
 
     temperature = Quantity(
         type=np.dtype(np.float64),
         shape=['n_values'],
         unit='°C',
-        a_plot=[
-            {
-                'label': 'Current',
-                'x': 'time',
-                'y': 'temperature',
-                'layout': {
-                    'yaxis': {'fixedrange': False},
-                    'xaxis': {'fixedrange': False},
-                },
-                'config': {'editable': True, 'scrollZoom': True},
-            }
-        ],
     )
 
     phase = Quantity(
         type=np.dtype(np.float64),
         shape=['n_values'],
         unit='degree',
-        a_plot=[
-            {
-                'label': 'Current',
-                'x': 'time',
-                'y': 'phase',
-                'layout': {
-                    'yaxis': {'fixedrange': False},
-                    'xaxis': {'fixedrange': False},
-                },
-                'config': {'editable': True, 'scrollZoom': True},
-            }
-        ],
     )
 
     pressure = Quantity(
         type=np.dtype(np.float64),
         shape=['n_values'],
         unit='hPa',
-        a_plot=[
-            {
-                'label': 'Current',
-                'x': 'time',
-                'y': 'pressure',
-                'layout': {
-                    'yaxis': {'fixedrange': False},
-                    'xaxis': {'fixedrange': False},
-                },
-                'config': {'editable': True, 'scrollZoom': True},
-            }
-        ],
     )
 
     amplitude = Quantity(
         type=np.dtype(np.float64),
         shape=['n_values'],
-        a_plot=[
-            {
-                'label': 'Current',
-                'x': 'time',
-                'y': 'amplitude',
-                'layout': {
-                    'yaxis': {'fixedrange': False},
-                    'xaxis': {'fixedrange': False},
-                },
-                'config': {'editable': True, 'scrollZoom': True},
-            }
-        ],
     )
+
+    def plot_groups(self):
+        """
+        Groups of quantities that are plotted together over the time, as list of
+        (label, {name: quantity}).
+        """
+        return [
+            ('Oxygen', {'Oxygen': self.oxygen}),
+            ('Temperature', {'Temperature': self.temperature}),
+            ('Phase', {'Phase': self.phase}),
+            ('Pressure', {'Pressure': self.pressure}),
+            ('Amplitude', {'Amplitude': self.amplitude}),
+        ]
+
+    def make_figures(self):
+        figures = []
+        for label, quantities in self.plot_groups():
+            fig = make_multi_quantity_plot(label, self.time, 'Time', quantities)
+            if fig.data:
+                figures.append(
+                    PlotlyFigure(label=label, figure=json.loads(fig.to_json()))
+                )
+        return figures
 
     def normalize(self, archive, logger):
         self.method = 'Phase Fluorometry'
         super().normalize(archive, logger)
+        self.figures = self.make_figures()
+        self.figures.append(PlotlyFigure(label='Oxygen over Time', figure=json.loads(make_oxygen_plot(self.time, self.oxygen).to_json())))

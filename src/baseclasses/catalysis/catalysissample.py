@@ -29,6 +29,10 @@ from nomad_material_processing.combinatorial import (
     CombinatorialSample,
 )
 
+from nomad.datamodel.metainfo.plot import PlotlyFigure, PlotSection
+
+from baseclasses.helper.plotly_plots import make_xy_plot
+
 from .. import LibrarySample
 
 
@@ -205,13 +209,25 @@ class Formula(CombinatorialProperty):
     )
 
 
-class CatalysisXYSample(CombinatorialSample):
+class CatalysisXYSample(CombinatorialSample, PlotSection):
     """A spatially defined point on the sample, identified by its XY coordinates, that represents a single material variant with specific composition, thickness, or processing conditions."""
 
     synthesis_variation = SubSection(section_def=SynthesisVariation, repeats=True)
     formula = SubSection(section_def=Formula)
     thickness = SubSection(section_def=Thickness)
     xray_diffraction = SubSection(section_def=XRayDiffraction)
+
+    def normalize(self, archive, logger):
+        super().normalize(archive, logger)
+        xrd = self.xray_diffraction
+        fig = make_xy_plot(
+            getattr(xrd, 'scattering_vector', None),
+            getattr(xrd, 'intensity', None),
+            'XRD',
+            'Scattering Vector',
+            'Intensity',
+        )
+        self.figures = [PlotlyFigure(label='XRD', figure=json.loads(fig.to_json()))]
 
 
 class CatalysisSample(CombinatorialLibrary):
