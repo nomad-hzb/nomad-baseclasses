@@ -17,6 +17,7 @@
 #
 
 from .annealing import Annealing, IRAnnealing, ThermalAnnealing
+from .anti_sticking import AntiSticking
 from .cleaning import (
     Cleaning,
     CoronaCleaning,
@@ -30,8 +31,10 @@ from .encapsulation import (
     Encapsulation,
     UVCuring,
 )
+from .hot_embossing import HotEmbossing, HotEmbossingSettings
 from .lamination import Lamination, LaminationSettings
 from .laser_scribing import LaserScribing
+from .nano_imprint import NanoImprint, NanoImprintBake
 from .quenching import (
     AirKnifeGasQuenching,
     AntiSolventQuenching,

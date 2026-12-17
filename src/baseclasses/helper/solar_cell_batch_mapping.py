@@ -1,3 +1,5 @@
+import datetime as dt
+import re
 from datetime import datetime
 
 import pandas as pd
@@ -15,7 +17,9 @@ from baseclasses.material_processes_misc import (
     CoronaCleaning,
     GasFlowAssistedVacuumDrying,
     GasQuenchingWithNozzle,
+    HotEmbossingSettings,
     LaminationSettings,
+    NanoImprintBake,
     PlasmaCleaning,
     SolutionCleaning,
     UVCleaning,
@@ -159,6 +163,86 @@ def get_bool_value(data, key, default=False):
     if isinstance(value, bool):
         return value
     return str(value).strip().lower() in ('true', '1', 'yes', 'x')
+
+
+def get_text_id(data, key):
+    """Read an ID such as a mold or texture ID as text.
+
+    A number typed into Excel comes back as a float (7.0); it is stored as "7".
+    """
+    if key not in data or pd.isna(data[key]):
+        return None
+    value = data[key]
+    if isinstance(value, float) and value.is_integer():
+        value = int(value)
+    value = str(value).strip()
+    return value or None
+
+
+def get_whole_number(data, key):
+    """Read a count. A count with a fraction (e.g. 3.5) is an error."""
+    value = get_value(data, key, None)
+    if value is None:
+        return None
+    if not float(value).is_integer():
+        raise ValueError(f'{key!r} must be a whole number, not {value!r}')
+    return int(value)
+
+
+_DURATION_PART = re.compile(
+    r'(\d+(?:\.\d+)?)\s*(hours?|h|minutes?|min|m|seconds?|sec|s)(?![a-z])',
+    re.IGNORECASE,
+)
+_SECONDS_PER_UNIT = {'h': 3600, 'm': 60, 's': 1}
+
+
+def _duration_text_to_seconds(text):
+    """Seconds in "4:30", "1:04:30" or "4 min 30 s"; None if it is none of these."""
+    match = re.fullmatch(r'(\d+):(\d{1,2}(?:\.\d+)?)', text)
+    if match:
+        minutes, seconds = match.groups()
+        return int(minutes) * 60 + float(seconds)
+    match = re.fullmatch(r'(\d+):(\d{1,2}):(\d{1,2}(?:\.\d+)?)', text)
+    if match:
+        hours, minutes, seconds = match.groups()
+        return int(hours) * 3600 + int(minutes) * 60 + float(seconds)
+    parts = _DURATION_PART.findall(text)
+    if parts and not _DURATION_PART.sub('', text).strip():
+        return sum(
+            float(number) * _SECONDS_PER_UNIT[unit[0].lower()] for number, unit in parts
+        )
+    return None
+
+
+def get_duration(data, key, number_unit='minute'):
+    """Read a duration and return it in seconds, or None if the cell is empty.
+
+    Accepted: a plain number (in `number_unit`, minutes by default), "4:30"
+    (minutes:seconds), "1:04:30" (hours:minutes:seconds), or text such as
+    "4 min 30 s", "4min30s", "45 s", "2 h".
+
+    Excel turns a typed "4:30" into the time of day 04:30:00. The steps read with
+    this function last minutes, so a time of day without seconds is read as
+    minutes:seconds (4 min 30 s); with seconds, as hours:minutes:seconds.
+    """
+    value = data[key] if key in data else None
+    if value is None or (not isinstance(value, dt.time) and pd.isna(value)):
+        return None
+
+    if isinstance(value, dt.time):
+        if value.second == 0 and value.microsecond == 0:
+            seconds = value.hour * 60 + value.minute
+        else:
+            seconds = value.hour * 3600 + value.minute * 60 + value.second
+        return ureg.Quantity(float(seconds), 's')
+
+    text = str(value).strip().replace(',', '.')
+    if re.fullmatch(r'\d+(?:\.\d+)?', text):
+        return ureg.Quantity(float(text), number_unit).to('s')
+    seconds = _duration_text_to_seconds(text)
+    if seconds is None:
+        raise ValueError(f'Cannot read a duration from {key!r}: {value!r}')
+    return ureg.Quantity(float(seconds), 's')
 
 
 def get_datetime(data, key):
@@ -1910,3 +1994,123 @@ def map_generic(i, j, lab_ids, data, upload_id, generic_class):
         f'{i}_{j}_generic_process_{sanitize_filename(name, replace_spaces=True)}',
         archive,
     )
+
+
+def _sample_references(lab_ids, upload_id):
+    return [
+        CompositeSystemReference(
+            reference=get_reference(upload_id, f'{lab_id}.archive.json'),
+            lab_id=lab_id,
+        )
+        for lab_id in lab_ids
+    ]
+
+
+def map_anti_sticking(i, j, lab_ids, data, upload_id, anti_sticking_class):
+    archive = anti_sticking_class(
+        name='anti-sticking',
+        positon_in_experimental_plan=i,
+        datetime=get_datetime(data, 'Datetime'),
+        operator=get_value(data, 'Operator', '', False),
+        location=get_value(data, 'Tool/GB name', '', False),
+        description=get_value(data, 'Notes', '', False),
+        samples=_sample_references(lab_ids, upload_id),
+        application_method=get_value(data, 'Application method', None, False),
+        temperature=get_value(data, 'Bake temperature [°C]', None, unit='°C'),
+        time=get_duration(data, 'Bake time [min]'),
+    )
+    agent = get_value(data, 'Agent', None, False)
+    if agent:
+        archive.material = PubChemPureSubstanceSectionCustom(
+            name=agent, load_data=False
+        )
+    return (f'{i}_{j}_anti_sticking', archive)
+
+
+def map_hot_embossing(i, j, lab_ids, data, upload_id, hot_embossing_class):
+    archive = hot_embossing_class(
+        name='hot embossing',
+        positon_in_experimental_plan=i,
+        datetime=get_datetime(data, 'Datetime'),
+        operator=get_value(data, 'Operator', '', False),
+        location=get_value(data, 'Tool/GB name', '', False),
+        description=get_value(data, 'Notes', '', False),
+        samples=_sample_references(lab_ids, upload_id),
+        foil_id=get_text_id(data, 'Foil ID'),
+        mold_id=get_text_id(data, 'Mold ID'),
+        texture_id=get_text_id(data, 'Texture ID'),
+        mold_usage_count=get_whole_number(data, 'Mold usage count'),
+        settings=HotEmbossingSettings(
+            stack_layers=get_value(data, 'Stack layers', None, False),
+            holding_temperature=get_value(
+                data, 'Holding temperature [°C]', None, unit='°C'
+            ),
+            heating_time=get_duration(data, 'Heating time [min]'),
+            temperature_holding_time=get_duration(
+                data, 'Temperature holding time [min]'
+            ),
+            holding_oil_pressure=get_value(
+                data, 'Holding oil pressure [MPa]', None, unit='MPa'
+            ),
+            pressure_holding_time=get_duration(data, 'Pressure holding time [min]'),
+            substrate_area=get_value(data, 'Substrate area [cm2]', None, unit='cm**2'),
+            piston_area=get_value(data, 'Piston area [cm2]', None, unit='cm**2'),
+            pressure_at_foil=get_value(
+                data, 'Pressure at foil [MPa]', None, unit='MPa'
+            ),
+            demolding_temperature=get_value(
+                data, 'Demolding temperature [°C]', None, unit='°C'
+            ),
+        ),
+    )
+    return (f'{i}_{j}_hot_embossing', archive)
+
+
+def _bake_or_none(bake):
+    """The bake, or None if none of its columns is filled in."""
+    if bake.temperature is None and bake.time is None and bake.equipment is None:
+        return None
+    return bake
+
+
+def map_nano_imprint(i, j, lab_ids, data, upload_id, nano_imprint_class):
+    archive = nano_imprint_class(
+        name='nano-imprint',
+        positon_in_experimental_plan=i,
+        datetime=get_datetime(data, 'Datetime'),
+        operator=get_value(data, 'Operator', '', False),
+        location=get_value(data, 'Tool/GB name', '', False),
+        description=get_value(data, 'Notes', '', False),
+        samples=_sample_references(lab_ids, upload_id),
+        texture_id=get_text_id(data, 'Texture ID'),
+        textured_glass_id=get_text_id(data, 'Textured glass ID'),
+        uv_exposure=UVCuring(
+            lamp_details=get_value(data, 'UV lamp', None, False),
+            wavelength=get_value(data, 'UV wavelength [nm]', None, unit='nm'),
+            intensity=get_value(data, 'UV intensity [mW/cm2]', None, unit='mW/cm**2'),
+            exposure_time=get_duration(data, 'UV exposure time [s]', number_unit='s'),
+        ),
+    )
+    if not pd.isna(data.get('Resist')):  # an empty cell stays empty, not False
+        archive.is_resist = get_bool_value(data, 'Resist')
+    post_exposure_bake = _bake_or_none(
+        NanoImprintBake(
+            temperature=get_value(
+                data, 'Post-exposure bake temperature [°C]', None, unit='°C'
+            ),
+            time=get_duration(data, 'Post-exposure bake time [min]'),
+            equipment=get_value(data, 'Post-exposure bake equipment', None, False),
+        )
+    )
+    if post_exposure_bake is not None:
+        archive.post_exposure_bake = post_exposure_bake
+    hardbake = _bake_or_none(
+        NanoImprintBake(
+            temperature=get_value(data, 'Hard bake temperature [°C]', None, unit='°C'),
+            time=get_duration(data, 'Hard bake time [min]'),
+            equipment=get_value(data, 'Hard bake equipment', None, False),
+        )
+    )
+    if hardbake is not None:
+        archive.hardbake = hardbake
+    return (f'{i}_{j}_nano_imprint', archive)
