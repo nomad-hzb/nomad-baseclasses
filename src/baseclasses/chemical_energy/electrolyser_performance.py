@@ -199,7 +199,8 @@ class ElectrolyserPerformanceEvaluation(BaseMeasurement, PlotSection):
 
     datetime = Quantity(
         type=Datetime,
-        description='The date and time associated with the NOMAD upload of this measurement.',
+        description='The date and time associated with '
+        'the NOMAD upload of this measurement.',
         a_eln=dict(component='DateTimeEditQuantity', label='Upload Time'),
     )
 

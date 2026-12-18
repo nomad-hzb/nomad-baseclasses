@@ -1,3 +1,5 @@
+import json
+
 import numpy as np
 from nomad.datamodel.metainfo.annotations import (
     ELNAnnotation,
@@ -6,17 +8,20 @@ from nomad.datamodel.metainfo.basesections import (
     AnalysisResult,
     Entity,
 )
+from nomad.datamodel.metainfo.plot import PlotlyFigure, PlotSection
 from nomad.datamodel.results import (
     Material,
     Results,
 )
 from nomad.metainfo import Quantity, Section, SubSection
 
+from baseclasses.helper.plotly_plots import make_multi_quantity_plot
+
 from .. import BaseMeasurement
 from .data_baseclasses import DataWithStatistics
 
 
-class NKDataResult(AnalysisResult):
+class NKDataResult(PlotSection, AnalysisResult):
     n_data = SubSection(section_def=DataWithStatistics, description='The n data.')
 
     k_data = SubSection(
@@ -27,32 +32,27 @@ class NKDataResult(AnalysisResult):
     wavelength = Quantity(type=np.dtype(np.float64), unit=('nm'), shape=['*'])
 
     m_def = Section(
-        a_plot=[
-            {
-                'label': 'n data over wavelength',
-                'x': 'wavelength',
-                'y': 'n_data/data',
-                'layout': {
-                    'yaxis': {'fixedrange': False},
-                    'xaxis': {'fixedrange': False},
-                },
-            },
-            {
-                'label': 'k data over wavelength',
-                'x': 'wavelength',
-                'y': 'k_data/data',
-                'layout': {
-                    'yaxis': {'fixedrange': False},
-                    'xaxis': {'fixedrange': False},
-                },
-            },
-        ],
         a_eln=dict(overview=True),
     )
 
     def normalize(self, archive, logger):
         self.n_data.normalize(archive, logger)
         self.k_data.normalize(archive, logger)
+
+        figures = []
+        for label, name, section in [
+            ('n data over wavelength', 'n', self.n_data),
+            ('k data over wavelength', 'k', self.k_data),
+        ]:
+            values = getattr(section, 'data', None)
+            fig = make_multi_quantity_plot(
+                label, self.wavelength, 'Wavelength', {name: values}
+            )
+            if fig.data:
+                figures.append(
+                    PlotlyFigure(label=label, figure=json.loads(fig.to_json()))
+                )
+        self.figures = figures
 
 
 class NKData(Entity):

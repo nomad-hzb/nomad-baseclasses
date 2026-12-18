@@ -1,0 +1,26 @@
+name: Ruff
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  ruff:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Lint
+        uses: astral-sh/ruff-action@v4.1.0
+        with:
+          args: check --output-format=github
+
+      - name: Format check
+        if: ${{ !cancelled() }}
+        uses: astral-sh/ruff-action@v4.1.0
+        with:
+          args: format --check --diff

@@ -16,15 +16,19 @@
 # limitations under the License.
 #
 
+import json
 import os
 
 import numpy as np
+from nomad.datamodel.metainfo.plot import PlotlyFigure, PlotSection
 from nomad.metainfo import Quantity
+
+from baseclasses.helper.plotly_plots import make_multi_quantity_plot, make_xy_plot
 
 from .. import BaseMeasurement
 
 
-class SPV(BaseMeasurement):
+class SPV(BaseMeasurement, PlotSection):
     data_file = Quantity(
         type=str,
         a_eln=dict(component='FileEditQuantity'),
@@ -35,45 +39,18 @@ class SPV(BaseMeasurement):
         type=np.dtype(np.float64),
         shape=['n_values'],
         unit='eV',
-        a_plot=[
-            {
-                'label': 'Voltage',
-                'x': 'energy',
-                'y': 'volt',
-                'layout': {'yaxis': {'type': 'lin', 'title': 'Voltage'}},
-                'config': {'editable': True, 'scrollZoom': True},
-            }
-        ],
     )
 
     wavelength = Quantity(
         type=np.dtype(np.float64),
         shape=['n_values'],
         unit='nm',
-        a_plot=[
-            {
-                'label': 'Voltage',
-                'x': 'wavelength',
-                'y': 'volt',
-                'layout': {'yaxis': {'type': 'lin', 'title': 'Voltage'}},
-                'config': {'editable': True, 'scrollZoom': True},
-            }
-        ],
     )
 
     volt = Quantity(
         type=np.dtype(np.float64),
         shape=['n_values'],
         unit='V',
-        a_plot=[
-            {
-                'label': 'Voltage',
-                'x': 'wavelength',
-                'y': 'volt',
-                'layout': {'yaxis': {'type': 'lin', 'title': 'Voltage'}},
-                'config': {'editable': True, 'scrollZoom': True},
-            }
-        ],
     )
 
     def derive_n_values(self):
@@ -82,6 +59,17 @@ class SPV(BaseMeasurement):
         return 0
 
     n_values = Quantity(type=int, derived=derive_n_values)
+
+    def make_figures(self):
+        figures = []
+        for x, x_label in [(self.energy, 'Energy'), (self.wavelength, 'Wavelength')]:
+            label = f'Voltage over {x_label}'
+            fig = make_multi_quantity_plot(label, x, x_label, {'Voltage': self.volt})
+            if fig.data:
+                figures.append(
+                    PlotlyFigure(label=label, figure=json.loads(fig.to_json()))
+                )
+        return figures
 
     def normalize(self, archive, logger):
         super().normalize(archive, logger)
@@ -99,3 +87,5 @@ class SPV(BaseMeasurement):
 
             except Exception as e:
                 logger.error(e)
+
+        self.figures = self.make_figures()

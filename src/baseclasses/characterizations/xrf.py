@@ -84,9 +84,10 @@ class XRFProperties(ArchiveSection):
 
 
 class XRF(BaseMeasurement):
-    """A non-destructive analytical technique which uses a high-energy X-ray source to expose a material and monitors the emitted characteristic fluorescent X-Rays."""
-
-    # """UV vis Measurement""" #this was written before, I updated def. to voc4cat
+    """
+    A non-destructive analytical technique which uses a high-energy X-ray source
+    to expose a material and monitors the emitted characteristic fluorescent X-Rays.
+    """
 
     m_def = Section(
         a_eln=dict(hide=['certified_values', 'certification_institute']),

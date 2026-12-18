@@ -40,7 +40,7 @@ def get_electrode(metadata, electrode_type):
                     name=metadata.get(f'Electrolyte_{electrode_type}'), load_data=False
                 ),
             )
-        ]
+        ],
     )
     electrode.catalyst = metadata.get(f'Catalyst_{electrode_type}')
     electrode.gasket_material = PubChemPureSubstanceSectionCustom(

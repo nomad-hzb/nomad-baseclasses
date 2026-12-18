@@ -133,7 +133,8 @@ class CyclicVoltammetry(Voltammetry):
 
     def set_calculated_properties(self):
         # This can be called if the parser does not read properties from the file.
-        # We should not call this by default because it would break the "if not self.properties" logic of all
+        # We should not call this by default
+        # because it would break the "if not self.properties" logic of all
         # normalizers/parsers that set information from the raw files.
         if self.properties is None:
             self.properties = CVProperties()
@@ -143,3 +144,6 @@ class CyclicVoltammetry(Voltammetry):
     def normalize(self, archive, logger):
         self.method = 'Cyclic Voltammetry'
         super().normalize(archive, logger)
+        if self.cycles is not None:
+            for cycle in self.cycles:
+                cycle.normalize(archive, logger)

@@ -31,7 +31,6 @@ from nomad.metainfo import Quantity, Reference, Section, SubSection
 from baseclasses.chemical_energy import Chronopotentiometry
 
 from ..helper.utilities import get_reference
-from .cesample import export_lab_id
 
 
 class CPOERReference(SectionReference):
@@ -208,8 +207,13 @@ def get_all_cp_in_upload(data_archive, upload_id):
     from nomad.search import search
 
     query = {
-        'section_defs.definition_qualified_name': 'baseclasses.chemical_energy.chronopotentiometry.Chronopotentiometry',
-        'results.eln.methods:any': ['OER Chronopotentiometry', 'HER Chronopotentiometry',],
+        'section_defs.definition_qualified_name': (
+            'baseclasses.chemical_energy.chronopotentiometry.Chronopotentiometry'
+        ),
+        'results.eln.methods:any': [
+            'OER Chronopotentiometry',
+            'HER Chronopotentiometry',
+        ],
         'upload_id': upload_id,
     }
     pagination = MetadataPagination()

@@ -17,9 +17,14 @@
 #
 
 
+import json
+
 import numpy as np
 from nomad.datamodel.data import ArchiveSection
+from nomad.datamodel.metainfo.plot import PlotlyFigure, PlotSection
 from nomad.metainfo import Datetime, Quantity, Section, SubSection
+
+from baseclasses.helper.plotly_plots import make_multi_quantity_plot
 
 from .. import BaseMeasurement, LibraryMeasurement, SingleLibraryMeasurement
 
@@ -36,24 +41,8 @@ class UVvisDataSimple(ArchiveSection):
     )
 
 
-class UVvisData(UVvisDataSimple):
-    m_def = Section(
-        label_quantity='name',
-        a_plot=[
-            {
-                'x': 'wavelength',
-                'y': 'intensity',
-                'layout': {
-                    'yaxis': {'fixedrange': False},
-                    'xaxis': {'fixedrange': False},
-                },
-                'config': {
-                    'scrollZoom': True,
-                    'staticPlot': False,
-                },
-            }
-        ],
-    )
+class UVvisData(PlotSection, UVvisDataSimple):
+    m_def = Section(label_quantity='name')
 
     datetime = Quantity(
         type=Datetime,
@@ -69,18 +58,21 @@ class UVvisData(UVvisDataSimple):
         type=np.dtype(np.float64),
         shape=['*'],
         unit='nm',
-        a_plot=[
-            {
-                'x': 'wavelength',
-                'y': 'intensity',
-                'layout': {
-                    'yaxis': {'fixedrange': False},
-                    'xaxis': {'fixedrange': False},
-                },
-                'config': {'editable': True, 'scrollZoom': True},
-            }
-        ],
     )
+
+    def normalize(self, archive, logger):
+        super().normalize(archive, logger)
+        fig = make_multi_quantity_plot(
+            'Intensity over Wavelength',
+            self.wavelength,
+            'Wavelength',
+            {'Intensity': self.intensity},
+        )
+        self.figures = (
+            [PlotlyFigure(label='Intensity', figure=json.loads(fig.to_json()))]
+            if fig.data
+            else []
+        )
 
 
 class UVvisProperties(ArchiveSection):

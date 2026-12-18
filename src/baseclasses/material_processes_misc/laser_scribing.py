@@ -125,9 +125,8 @@ class LaserScribing(BaseProcess):
 
     layout = Quantity(
         type=str,
-        description=(
-            'Layout of solar cell electrodes and connections dictating the laser scribing paths'
-        ),
+        description='Layout of solar cell electrodes and connections '
+        'dictating the laser scribing paths',
         a_eln=dict(component='StringEditQuantity'),
     )
 

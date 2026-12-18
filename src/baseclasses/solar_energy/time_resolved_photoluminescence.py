@@ -17,9 +17,14 @@
 #
 
 
+import json
+
 import numpy as np
 from nomad.datamodel.data import ArchiveSection
+from nomad.datamodel.metainfo.plot import PlotlyFigure, PlotSection
 from nomad.metainfo import Quantity, Section, SubSection
+
+from baseclasses.helper.plotly_plots import make_multi_quantity_plot
 
 from .. import BaseMeasurement, LibraryMeasurement, SingleLibraryMeasurement
 
@@ -117,24 +122,8 @@ class TRPLPropertiesBasic(ArchiveSection):
     )
 
 
-class TRPLProperties(TRPLPropertiesBasic):
-    m_def = Section(
-        label_quantity='name',
-        a_plot=[
-            {
-                'x': 'time',
-                'y': 'counts',
-                'layout': {
-                    'yaxis': {'fixedrange': False},
-                    'xaxis': {'fixedrange': False},
-                },
-                'config': {
-                    'scrollZoom': True,
-                    'staticPlot': False,
-                },
-            }
-        ],
-    )
+class TRPLProperties(PlotSection, TRPLPropertiesBasic):
+    m_def = Section(label_quantity='name')
 
     signal_attenuation_filter = Quantity(
         type=np.dtype(np.float64), shape=[], a_eln=dict(component='NumberEditQuantity')
@@ -145,15 +134,27 @@ class TRPLProperties(TRPLPropertiesBasic):
         shape=['*'],
         unit=('ns'),
         description='Counts of the trpl measurement per bin.',
-        a_plot={'x': 'time', 'y': 'counts'},
     )
 
     counts = Quantity(
         type=np.dtype(np.float64),
         shape=['*'],
         description='Counts of the trpl measurement per bin.',
-        a_plot={'x': 'time', 'y': 'counts'},
     )
+
+    def normalize(self, archive, logger):
+        super().normalize(archive, logger)
+        fig = make_multi_quantity_plot(
+            'Counts over Time',
+            self.time,
+            'Time',
+            {'Counts': self.counts},
+        )
+        self.figures = (
+            [PlotlyFigure(label='Counts', figure=json.loads(fig.to_json()))]
+            if fig.data
+            else []
+        )
 
 
 class TimeResolvedPhotoluminescence(BaseMeasurement):

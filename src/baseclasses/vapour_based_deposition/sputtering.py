@@ -335,7 +335,11 @@ class MultiTargetSputteringObservables(ArchiveSection):
 
 
 class MultiTargetSputtering(LayerDeposition):
-    """Physical vapor deposition technique where two or more sputtering targets are used simultaneously or sequentially to deposit a film with controlled composition."""
+    """
+    Physical vapor deposition technique
+    where two or more sputtering targets are used simultaneously or sequentially
+    to deposit a film with controlled composition.
+    """
 
     m_def = Section(
         links=[

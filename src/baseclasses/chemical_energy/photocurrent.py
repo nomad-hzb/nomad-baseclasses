@@ -16,11 +16,15 @@
 # limitations under the License.
 #
 
+import json
 import os
 
 import numpy as np
 from nomad.datamodel.data import ArchiveSection
+from nomad.datamodel.metainfo.plot import PlotlyFigure, PlotSection
 from nomad.metainfo import Quantity, Reference, SubSection
+
+from baseclasses.helper.plotly_plots import make_multi_quantity_plot, make_xy_plot
 
 from .. import BaseMeasurement
 from .voltammetry import Voltammetry
@@ -95,7 +99,7 @@ class PhotoCurrentProperties(ArchiveSection):
     )
 
 
-class PhotoCurrent(BaseMeasurement):
+class PhotoCurrent(BaseMeasurement, PlotSection):
     photo_current_properties = SubSection(section_def=PhotoCurrentProperties)
 
     data_files = Quantity(
@@ -121,15 +125,6 @@ class PhotoCurrent(BaseMeasurement):
         type=np.dtype(np.float64),
         shape=['n_values'],
         unit='eV',
-        a_plot=[
-            {
-                'label': 'Energy',
-                'x': 'wavelength',
-                'y': 'voltage',
-                'layout': {'yaxis': {'type': 'lin', 'title': 'Energy'}},
-                'config': {'editable': True, 'scrollZoom': True},
-            }
-        ],
     )
 
     wavelength = Quantity(
@@ -137,15 +132,6 @@ class PhotoCurrent(BaseMeasurement):
         type=np.dtype(np.float64),
         shape=['n_values'],
         unit='nm',
-        a_plot=[
-            {
-                'label': 'Wavelength',
-                'x': 'wavelength',
-                'y': 'voltage',
-                'layout': {'yaxis': {'type': 'lin', 'title': 'Wavelength'}},
-                'config': {'editable': True, 'scrollZoom': True},
-            }
-        ],
     )
 
     voltage = Quantity(
@@ -153,15 +139,6 @@ class PhotoCurrent(BaseMeasurement):
         type=np.dtype(np.float64),
         shape=['n_values'],
         unit='V',
-        a_plot=[
-            {
-                'label': 'Voltage',
-                'x': 'energy',
-                'y': 'voltage',
-                'layout': {'yaxis': {'type': 'lin', 'title': 'Voltage'}},
-                'config': {'editable': True, 'scrollZoom': True},
-            }
-        ],
     )
 
     def derive_n_values(self):
@@ -170,6 +147,17 @@ class PhotoCurrent(BaseMeasurement):
         return 0
 
     n_values = Quantity(type=int, derived=derive_n_values)
+
+    def make_figures(self):
+        figures = []
+        for x, x_label in [(self.energy, 'Energy'), (self.wavelength, 'Wavelength')]:
+            label = f'Voltage over {x_label}'
+            fig = make_multi_quantity_plot(label, x, x_label, {'Voltage': self.voltage})
+            if fig.data:
+                figures.append(
+                    PlotlyFigure(label=label, figure=json.loads(fig.to_json()))
+                )
+        return figures
 
     def normalize(self, archive, logger):
         super().normalize(archive, logger)
@@ -202,3 +190,5 @@ class PhotoCurrent(BaseMeasurement):
                             self.voltage = np.array(data['Voltage(V)'])
                 except Exception as e:
                     logger.error(e)
+
+        self.figures = self.make_figures()

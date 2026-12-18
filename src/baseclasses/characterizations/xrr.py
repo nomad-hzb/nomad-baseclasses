@@ -16,31 +16,20 @@
 # limitations under the License.
 #
 
+import json
+
 import numpy as np
 from nomad.datamodel.data import ArchiveSection
+from nomad.datamodel.metainfo.plot import PlotlyFigure, PlotSection
 from nomad.metainfo import Quantity, Section
+
+from baseclasses.helper.plotly_plots import AxisOptions, make_multi_quantity_plot
 
 from .. import BaseMeasurement, LibraryMeasurement
 
 
-class XRRData(ArchiveSection):
-    m_def = Section(
-        label_quantity='name',
-        a_plot=[
-            {
-                'x': 'angle',
-                'y': 'intensity',
-                'layout': {
-                    'yaxis': {'fixedrange': False, 'type': 'log'},
-                    'xaxis': {'fixedrange': False},
-                },
-                'config': {
-                    'scrollZoom': True,
-                    'staticPlot': False,
-                },
-            }
-        ],
-    )
+class XRRData(PlotSection, ArchiveSection):
+    m_def = Section(label_quantity='name')
 
     name = Quantity(type=str)
 
@@ -52,54 +41,31 @@ class XRRData(ArchiveSection):
         type=np.dtype(np.float64),
         shape=['*'],
         unit='degree',
-        a_plot=[
-            {
-                'x': 'angle',
-                'y': 'intensity',
-                'layout': {
-                    'yaxis': {'fixedrange': False, 'type': 'log'},
-                    'xaxis': {'fixedrange': False},
-                },
-                'config': {'editable': True, 'scrollZoom': True},
-            }
-        ],
     )
 
     intensity = Quantity(
         type=np.dtype(np.float64),
         shape=['*'],
-        a_plot=[
-            {
-                'x': 'angle',
-                'y': 'intensity',
-                'layout': {
-                    'yaxis': {'fixedrange': False, 'type': 'log'},
-                    'xaxis': {'fixedrange': False},
-                },
-                'config': {'editable': True, 'scrollZoom': True},
-            }
-        ],
     )
+
+    def normalize(self, archive, logger):
+        super().normalize(archive, logger)
+        fig = make_multi_quantity_plot(
+            'Intensity over Angle',
+            self.angle,
+            'Angle',
+            {'Intensity': self.intensity},
+            AxisOptions(y_type='log'),
+        )
+        self.figures = (
+            [PlotlyFigure(label='Intensity', figure=json.loads(fig.to_json()))]
+            if fig.data
+            else []
+        )
 
 
 class XRRFittedData(XRRData):
-    m_def = Section(
-        label_quantity='model',
-        a_plot=[
-            {
-                'x': 'angle',
-                'y': 'intensity',
-                'layout': {
-                    'yaxis': {'fixedrange': False, 'type': 'log'},
-                    'xaxis': {'fixedrange': False},
-                },
-                'config': {
-                    'scrollZoom': True,
-                    'staticPlot': False,
-                },
-            }
-        ],
-    )
+    m_def = Section(label_quantity='model')
 
     model = Quantity(type=str, a_eln=dict(component='StringEditQuantity'))
 

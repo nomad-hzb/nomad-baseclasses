@@ -16,15 +16,20 @@
 # limitations under the License.
 #
 
+import json
+
 import numpy as np
+from nomad.datamodel.metainfo.plot import PlotlyFigure, PlotSection
 from nomad.metainfo import Quantity, Reference
+
+from baseclasses.helper.plotly_plots import make_multi_quantity_plot
 
 from .. import BaseMeasurement
 from .cesample import ElectroChemicalSetup, Environment
 from .potentiostat_measurement import PotentiostatMeasurement
 
 
-class PumpRateMeasurement(BaseMeasurement):
+class PumpRateMeasurement(BaseMeasurement, PlotSection):
     data_file = Quantity(
         type=str,
         a_eln=dict(component='FileEditQuantity'),
@@ -54,56 +59,44 @@ class PumpRateMeasurement(BaseMeasurement):
         type=np.dtype(np.float64),
         shape=['n_values'],
         unit='uL/minute',
-        a_plot=[
-            {
-                'label': 'Current',
-                'x': 'time',
-                'y': 'flow_rate_set',
-                'layout': {
-                    'yaxis': {'fixedrange': False},
-                    'xaxis': {'fixedrange': False},
-                },
-                'config': {'editable': True, 'scrollZoom': True},
-            }
-        ],
     )
 
     flow_rate_measured = Quantity(
         type=np.dtype(np.float64),
         shape=['n_values'],
         unit='uL/minute',
-        a_plot=[
-            {
-                'label': 'Current',
-                'x': 'time',
-                'y': 'flow_rate_set',
-                'layout': {
-                    'yaxis': {'fixedrange': False},
-                    'xaxis': {'fixedrange': False},
-                },
-                'config': {'editable': True, 'scrollZoom': True},
-            }
-        ],
     )
 
     pressure = Quantity(
         type=np.dtype(np.float64),
         shape=['n_values'],
         unit='hPa',
-        a_plot=[
-            {
-                'label': 'Current',
-                'x': 'time',
-                'y': 'pressure',
-                'layout': {
-                    'yaxis': {'fixedrange': False},
-                    'xaxis': {'fixedrange': False},
-                },
-                'config': {'editable': True, 'scrollZoom': True},
-            }
-        ],
     )
+
+    def plot_groups(self):
+        """
+        Groups of quantities that are plotted together over the time, as list of
+        (label, {name: quantity}).
+        """
+        return [
+            (
+                'Flow Rate',
+                {'Set': self.flow_rate_set, 'Measured': self.flow_rate_measured},
+            ),
+            ('Pressure', {'Pressure': self.pressure}),
+        ]
+
+    def make_figures(self):
+        figures = []
+        for label, quantities in self.plot_groups():
+            fig = make_multi_quantity_plot(label, self.time, 'Time', quantities)
+            if fig.data:
+                figures.append(
+                    PlotlyFigure(label=label, figure=json.loads(fig.to_json()))
+                )
+        return figures
 
     def normalize(self, archive, logger):
         self.method = 'Pump Rate Measurement'
         super().normalize(archive, logger)
+        self.figures = self.make_figures()

@@ -67,14 +67,16 @@ class UVvisDataConcentration(UVvisData, PlotSection):
     estimated_peak_center = Quantity(
         type=np.dtype(np.float64),
         unit='nm',
-        description='The wavelength value where the peak is estimated. This value is usually based on the material.',
+        description='The wavelength value where the peak is estimated. '
+        'This value is usually based on the material.',
         a_eln=dict(component='NumberEditQuantity', defaultDisplayUnit='nm'),
     )
 
     peak_search_range = Quantity(
         type=np.dtype(np.float64),
         unit='nm',
-        description='This value sets the range where to search for the peak around the estimated peak center.',
+        description='This value sets the range where to search for the peak '
+        'around the estimated peak center.',
         a_eln=dict(component='NumberEditQuantity', defaultDisplayUnit='nm'),
     )
 
@@ -128,7 +130,8 @@ class UVvisDataConcentration(UVvisData, PlotSection):
                     (peak_area_df['wavelength'] >= search_area_start.magnitude)
                     & (peak_area_df['wavelength'] <= search_area_end.magnitude)
                 ]
-                # since the search area can be set manually we assume that the peak is always the highest value in that range
+                # since the search area can be set manually we assume
+                # that the peak is always the highest value in that range
                 peak_index = np.argmax(peak_area_df['intensity'])
                 peak = peak_area_df.iloc[peak_index]
 
@@ -191,10 +194,14 @@ def calculate_concentration(slope, intercept, peak_value, blank_value):
 
 
 def get_concentration_reference(data_archive, logger, material, peak_value):
-    # This function gets all UVvisConcentrationDetection archives.
-    # Iterates over them and selects suitable UVvisConcentrationDetection based on material and min/max peak_values.
-    # Computes the concentration of the given UVvisMeasurement based on slope and intercept of suitable UVvisConcentrationDetection.
-    # Returns a concentration.
+    """
+    This function gets all UVvisConcentrationDetection archives.
+    Iterates over them and selects suitable UVvisConcentrationDetection
+    based on material and min/max peak_values.
+    Computes the concentration of the given UVvisMeasurement
+    based on slope and intercept of suitable UVvisConcentrationDetection.
+    Returns a concentration.
+    """
 
     from nomad import files
     from nomad.app.v1.models import MetadataPagination
@@ -202,7 +209,10 @@ def get_concentration_reference(data_archive, logger, material, peak_value):
 
     # search for all UVvisConcentrationDetection archives
     query = {
-        'section_defs.definition_qualified_name': 'baseclasses.data_transformations.uvvisconcentrationdetection.UVvisConcentrationDetection',
+        'section_defs.definition_qualified_name': (
+            'baseclasses.data_transformations.'
+            'uvvisconcentrationdetection.UVvisConcentrationDetection'
+        ),
     }
     pagination = MetadataPagination()
     pagination.page_size = 100
@@ -244,7 +254,7 @@ def get_concentration_reference(data_archive, logger, material, peak_value):
                     else:
                         extrapolation_calibrations.append(entry)
         except Exception as e:
-            logger.error('Error in processing data: ', e)
+            logger.error('Error in processing data: %s', e)
 
     calibration_reference = None
     if len(matching_calibrations) == 0 and len(extrapolation_calibrations) == 0:
@@ -255,7 +265,8 @@ def get_concentration_reference(data_archive, logger, material, peak_value):
         else:
             calibration_index = 0
             if len(extrapolation_calibrations) > 1:
-                # find calibration with the peak area that is closest to the peak value of the current measurement
+                # find calibration with the peak area
+                # that is closest to the peak value of the current measurement
                 minimum_distance = abs(
                     peak_value - extrapolation_calibrations[0]['minimum_peak_value']
                 )
@@ -270,7 +281,8 @@ def get_concentration_reference(data_archive, logger, material, peak_value):
             logger.warn(
                 'For the given peak value no UVvisConcentrationDetections exist.'
                 'The calibration is extrapolated based on the given material.'
-                'The computation of the concentration is based on the calibration linked in '
+                'The computation of the concentration is based '
+                'on the calibration linked in '
                 "the 'Concentration Detection' reference section."
             )
 
@@ -281,8 +293,10 @@ def get_concentration_reference(data_archive, logger, material, peak_value):
 
     if len(matching_calibrations) > 1:
         logger.warn(
-            'For the chosen material and peak value multiple UVvisConcentrationDetections exist.'
-            'The computation of the concentration is based on the calibration linked in '
+            'For the chosen material and peak value '
+            'multiple UVvisConcentrationDetections exist.'
+            'The computation of the concentration is based '
+            'on the calibration linked in '
             "the 'Concentration Detection' reference section."
         )
 
