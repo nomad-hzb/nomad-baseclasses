@@ -726,6 +726,7 @@ class PotentiometryGasChromatographyMeasurement(BaseMeasurement):
         self.experiment_id = CENECCExperimentID()
         self.experiment_id.normalize(archive, logger)
         self.potentiometry.normalize(archive, logger)
+        self.ph.normalize(archive, logger)
         if self.properties is not None:
             self.result_properties = ResultProperties()
             if self.properties.anode is not None:

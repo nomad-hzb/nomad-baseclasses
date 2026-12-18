@@ -96,8 +96,6 @@ class CAProperties(PotentiostatProperties):
 
 
 class CAPropertiesWithData(CAProperties):
-    # The plots (current, voltage, ...) are created by the `data` subsection,
-    # a VoltammetryCycle, which plots itself.
     m_def = Section(label_quantity='name')
 
     data_file = Quantity(

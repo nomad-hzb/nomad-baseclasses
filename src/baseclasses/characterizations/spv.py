@@ -89,15 +89,3 @@ class SPV(BaseMeasurement, PlotSection):
                 logger.error(e)
 
         self.figures = self.make_figures()
-        fig = make_xy_plot(
-            self.wavelength,
-            self.volt,
-            'Voltage over Wavelength',
-            'Wavelength',
-            'Voltage',
-        )
-        self.figures.append(
-            PlotlyFigure(
-                label='Voltage over Wavelength', figure=json.loads(fig.to_json())
-            )
-        )

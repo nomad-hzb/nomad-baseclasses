@@ -22,7 +22,7 @@ import numpy as np
 from nomad.datamodel.metainfo.plot import PlotlyFigure, PlotSection
 from nomad.metainfo import Quantity, Reference
 
-from baseclasses.helper.plotly_plots import make_multi_quantity_plot, make_oxygen_plot
+from baseclasses.helper.plotly_plots import make_multi_quantity_plot
 
 from .. import BaseMeasurement
 from .cesample import ElectroChemicalSetup, Environment
@@ -111,9 +111,3 @@ class PhaseFluorometryOxygen(BaseMeasurement, PlotSection):
         self.method = 'Phase Fluorometry'
         super().normalize(archive, logger)
         self.figures = self.make_figures()
-        self.figures.append(
-            PlotlyFigure(
-                label='Oxygen over Time',
-                figure=json.loads(make_oxygen_plot(self.time, self.oxygen).to_json()),
-            )
-        )

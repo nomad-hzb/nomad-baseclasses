@@ -192,9 +192,3 @@ class PhotoCurrent(BaseMeasurement, PlotSection):
                     logger.error(e)
 
         self.figures = self.make_figures()
-        fig = make_xy_plot(
-            self.energy, self.voltage, 'Voltage over Energy', 'Energy', 'Voltage'
-        )
-        self.figures.append(
-            PlotlyFigure(label='Voltage over Energy', figure=json.loads(fig.to_json()))
-        )

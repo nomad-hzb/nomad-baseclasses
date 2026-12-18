@@ -53,17 +53,6 @@ class InfraredSpectroscopy(BaseMeasurement, PlotSection):
 
     n_values = Quantity(type=int, derived=derive_n_values)
 
-    def make_figures(self):
-        fig = make_multi_quantity_plot(
-            'Absorbance over Wave number',
-            self.wave_number,
-            'Wave number',
-            {'Absorbance': self.absorbance},
-        )
-        if not fig.data:
-            return []
-        return [PlotlyFigure(label='Absorbance', figure=json.loads(fig.to_json()))]
-
     def normalize(self, archive, logger):
         super().normalize(archive, logger)
         self.method = 'Infrared Spectroscopy'
@@ -80,10 +69,13 @@ class InfraredSpectroscopy(BaseMeasurement, PlotSection):
             except Exception as e:
                 logger.error(e)
 
-        self.figures = self.make_figures()
         fig = make_xy_plot(
-            self.wave_number, self.absorbance, 'Absorbance', 'Wave Number', 'Absorbance'
+            self.wave_number,
+            self.absorbance,
+            'Absorbance over Wave Number',
+            'Wave Number',
+            'Absorbance',
         )
-        self.figures.append(
+        self.figures = [
             PlotlyFigure(label='Absorbance', figure=json.loads(fig.to_json()))
-        )
+        ]

@@ -265,42 +265,6 @@ def make_xy_plot(
     return fig
 
 
-def make_oxygen_plot(time, oxygen):
-    return make_xy_plot(time, oxygen, 'Oxygen over Time', 'Time', 'Oxygen')
-
-
-def make_flow_rate_plot(time, flow_rate_measured, flow_rate_set):
-    fig = go.Figure().update_layout(title_text='Flow Rate')
-    if time is None:
-        return fig
-    for name, values in (
-        ('Flow Rate Measured', flow_rate_measured),
-        ('Flow Rate Set', flow_rate_set),
-    ):
-        if values is None:
-            continue
-        fig.add_trace(
-            go.Scatter(
-                name=name,
-                x=time,
-                y=values,
-                mode='lines',
-                hoverinfo='x+y+name',
-            )
-        )
-    fig.update_layout(
-        title_text='Flow Rate',
-        showlegend=True,
-        xaxis={'fixedrange': False, 'title': _units_label('Time', time)},
-        yaxis={
-            'fixedrange': False,
-            'title': _units_label('Flow Rate', flow_rate_measured),
-        },
-        hovermode='x unified',
-    )
-    return _side_legend(fig)
-
-
 def make_raman_plot(raman_shift, intensity, peaks_raman=None, peaks_intensity=None):
     fig = go.Figure().update_layout(title_text='Raman Spectrum')
     if raman_shift is None or intensity is None:

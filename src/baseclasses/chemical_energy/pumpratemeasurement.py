@@ -22,10 +22,7 @@ import numpy as np
 from nomad.datamodel.metainfo.plot import PlotlyFigure, PlotSection
 from nomad.metainfo import Quantity, Reference
 
-from baseclasses.helper.plotly_plots import (
-    make_flow_rate_plot,
-    make_multi_quantity_plot,
-)
+from baseclasses.helper.plotly_plots import make_multi_quantity_plot
 
 from .. import BaseMeasurement
 from .cesample import ElectroChemicalSetup, Environment
@@ -103,9 +100,3 @@ class PumpRateMeasurement(BaseMeasurement, PlotSection):
         self.method = 'Pump Rate Measurement'
         super().normalize(archive, logger)
         self.figures = self.make_figures()
-        fig = make_flow_rate_plot(
-            self.time, self.flow_rate_measured, self.flow_rate_set
-        )
-        self.figures.append(
-            PlotlyFigure(label='Flow Rate', figure=json.loads(fig.to_json()))
-        )
