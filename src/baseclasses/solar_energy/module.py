@@ -18,7 +18,7 @@
 
 import numpy as np
 from nomad.datamodel.data import ArchiveSection
-from nomad.metainfo import MEnum, Quantity, Section
+from nomad.metainfo import Quantity, Section
 
 
 class ModuleConfiguration(ArchiveSection):
@@ -39,7 +39,8 @@ class ModuleConfiguration(ArchiveSection):
     is_module = Quantity(
         type=bool,
         default=False,
-        description='Whether this device has pixels electrically connected (module configuration).',
+        description='Whether this device has pixels '
+        'electrically connected (module configuration).',
         a_eln=dict(component='BoolEditQuantity'),
     )
 

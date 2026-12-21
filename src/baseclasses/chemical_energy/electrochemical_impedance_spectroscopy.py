@@ -16,11 +16,40 @@
 # limitations under the License.
 #
 
+import json
+
 import numpy as np
 from nomad.datamodel.data import ArchiveSection
-from nomad.metainfo import Datetime, MEnum, Quantity, Section, SubSection
+from nomad.datamodel.metainfo.plot import PlotlyFigure, PlotSection
+from nomad.metainfo import MEnum, Quantity, Section, SubSection
+
+from baseclasses.helper.plotly_plots import make_multi_quantity_plot
+from baseclasses.helper.potentiostat_plotly_plots import (
+    make_bode_plot,
+    make_nyquist_plot,
+)
 
 from .potentiostat_measurement import PotentiostatMeasurement, PotentiostatProperties
+
+
+def make_eis_time_figures(section):
+    """
+    One figure per quantity of an impedance measurement, plotted over the time.
+    `section` holds the time, frequency, z_real, z_imaginary, z_modulus and z_angle.
+    """
+    groups = [
+        ('Frequency', {'Frequency': section.frequency}),
+        ('Z Real', {'Z real': section.z_real}),
+        ('Z Imaginary', {'Z imaginary': section.z_imaginary}),
+        ('Z Modulus', {'Z modulus': section.z_modulus}),
+        ('Z Angle', {'Z angle': section.z_angle}),
+    ]
+    figures = []
+    for label, quantities in groups:
+        fig = make_multi_quantity_plot(label, section.time, 'Time', quantities)
+        if fig.data:
+            figures.append(PlotlyFigure(label=label, figure=json.loads(fig.to_json())))
+    return figures
 
 
 class EISProperties(PotentiostatProperties):
@@ -73,7 +102,7 @@ class EISResults(ArchiveSection):
     )
 
 
-class EISCycle(ArchiveSection):
+class EISCycle(PlotSection, ArchiveSection):
     time = Quantity(type=np.dtype(np.float64), shape=['n_values'], unit='s')
 
     frequency = Quantity(
@@ -81,125 +110,46 @@ class EISCycle(ArchiveSection):
         type=np.dtype(np.float64),
         shape=['n_values'],
         unit='Hz',
-        a_plot=[
-            {
-                'label': 'Frequency',
-                'x': 'time',
-                'y': 'frequency',
-                'layout': {
-                    'yaxis': {'fixedrange': False},
-                    'xaxis': {'fixedrange': False},
-                },
-                'config': {'scrollZoom': True},
-            }
-        ],
     )
 
     z_real = Quantity(
         type=np.dtype(np.float64),
         shape=['n_values'],
         unit='ohm',
-        a_plot=[
-            {
-                'label': 'Z Real',
-                'x': 'time',
-                'y': 'z_real',
-                'layout': {
-                    'yaxis': {'fixedrange': False},
-                    'xaxis': {'fixedrange': False},
-                },
-                'config': {'scrollZoom': True},
-            }
-        ],
     )
 
     z_imaginary = Quantity(
         type=np.dtype(np.float64),
         shape=['n_values'],
         unit='ohm',
-        a_plot=[
-            {
-                'label': 'Z Imaginary',
-                'x': 'time',
-                'y': 'z_imaginary',
-                'layout': {
-                    'yaxis': {'fixedrange': False},
-                    'xaxis': {'fixedrange': False},
-                },
-                'config': {'scrollZoom': True},
-            }
-        ],
     )
 
     z_modulus = Quantity(
         type=np.dtype(np.float64),
         shape=['n_values'],
         unit='ohm',
-        a_plot=[
-            {
-                'label': 'Z Modulus',
-                'x': 'time',
-                'y': 'z_modulus',
-                'layout': {
-                    'yaxis': {'fixedrange': False},
-                    'xaxis': {'fixedrange': False},
-                },
-                'config': {'scrollZoom': True},
-            }
-        ],
     )
 
     z_angle = Quantity(
         type=np.dtype(np.float64),
         shape=['n_values'],
         unit='degree',
-        a_plot=[
-            {
-                'label': 'Z Angle',
-                'x': 'time',
-                'y': 'z_angle',
-                'layout': {
-                    'yaxis': {'fixedrange': False},
-                    'xaxis': {'fixedrange': False},
-                },
-                'config': {'scrollZoom': True},
-            }
-        ],
     )
 
+    def normalize(self, archive, logger):
+        super().normalize(archive, logger)
+        self.figures = make_eis_time_figures(self)
 
-class EISPropertiesWithData(EISProperties):
-    m_def = Section(
-        label_quantity='name',
-        a_plot=[
-            {
-                'label': 'Nyquist Plot',
-                'x': 'data/z_real',
-                'y': 'data/z_imaginary',
-                'layout': {
-                    'yaxis': {'fixedrange': False, 'title': '-Im(Z) (Ω)'},
-                    'xaxis': {'fixedrange': False, 'title': 'Re(Z) (Ω)'},
-                },
-            },
-            {
-                'label': 'Bode Plot',
-                'x': ['data/frequency', 'data/frequency'],
-                'y': ['./data/z_modulus', './data/z_angle'],
-                'layout': {
-                    'showlegend': True,
-                    'yaxis': {'fixedrange': False},
-                    'xaxis': {'fixedrange': False, 'type': 'log'},
-                },
-            },
-        ],
-    )
+
+class EISPropertiesWithData(PlotSection, EISProperties):
+    m_def = Section(label_quantity='name')
 
     data = SubSection(section_def=EISCycle)
 
     results = SubSection(section_def=EISResults)
 
 
-class ElectrochemicalImpedanceSpectroscopy(PotentiostatMeasurement):
+class ElectrochemicalImpedanceSpectroscopy(PotentiostatMeasurement, PlotSection):
     m_def = Section(links=['https://w3id.org/nfdi4cat/voc4cat_0007209'])
 
     metadata_file = Quantity(
@@ -215,90 +165,30 @@ class ElectrochemicalImpedanceSpectroscopy(PotentiostatMeasurement):
         type=np.dtype(np.float64),
         shape=['n_values'],
         unit='Hz',
-        a_plot=[
-            {
-                'label': 'Frequency',
-                'x': 'time',
-                'y': 'frequency',
-                'layout': {
-                    'yaxis': {'fixedrange': False},
-                    'xaxis': {'fixedrange': False},
-                },
-                'config': {'scrollZoom': True},
-            }
-        ],
     )
 
     z_real = Quantity(
         type=np.dtype(np.float64),
         shape=['n_values'],
         unit='ohm',
-        a_plot=[
-            {
-                'label': 'Z Real',
-                'x': 'time',
-                'y': 'z_real',
-                'layout': {
-                    'yaxis': {'fixedrange': False},
-                    'xaxis': {'fixedrange': False},
-                },
-                'config': {'scrollZoom': True},
-            }
-        ],
     )
 
     z_imaginary = Quantity(
         type=np.dtype(np.float64),
         shape=['n_values'],
         unit='ohm',
-        a_plot=[
-            {
-                'label': 'Z Imaginary',
-                'x': 'time',
-                'y': 'z_imaginary',
-                'layout': {
-                    'yaxis': {'fixedrange': False},
-                    'xaxis': {'fixedrange': False},
-                },
-                'config': {'scrollZoom': True},
-            }
-        ],
     )
 
     z_modulus = Quantity(
         type=np.dtype(np.float64),
         shape=['n_values'],
         unit='ohm',
-        a_plot=[
-            {
-                'label': 'Z Modulus',
-                'x': 'time',
-                'y': 'z_modulus',
-                'layout': {
-                    'yaxis': {'fixedrange': False},
-                    'xaxis': {'fixedrange': False},
-                },
-                'config': {'scrollZoom': True},
-            }
-        ],
     )
 
     z_angle = Quantity(
         type=np.dtype(np.float64),
         shape=['n_values'],
         unit='degree',
-        a_plot=[
-            {
-                'label': 'Z Angle',
-                'x': 'time',
-                'y': 'z_angle',
-                'layout': {
-                    'yaxis': {'fixedrange': False},
-                    'xaxis': {'fixedrange': False},
-                },
-                'config': {'scrollZoom': True},
-            }
-        ],
     )
 
     properties = SubSection(section_def=EISProperties)
@@ -315,9 +205,24 @@ class ElectrochemicalImpedanceSpectroscopy(PotentiostatMeasurement):
     def normalize(self, archive, logger):
         self.method = 'Electrochemical Impedance Spectroscopy'
         super().normalize(archive, logger)
+        self.figures = make_eis_time_figures(self)
+        nyquist = make_nyquist_plot(z_real=self.z_real, z_imaginary=self.z_imaginary)
+        bode = make_bode_plot(
+            frequency=self.frequency,
+            z_modulus=self.z_modulus,
+            z_angle=self.z_angle,
+        )
+        self.figures.append(
+            PlotlyFigure(label='Nyquist Plot', figure=json.loads(nyquist.to_json()))
+        )
+        self.figures.append(
+            PlotlyFigure(label='Bode Plot', figure=json.loads(bode.to_json()))
+        )
 
 
-class ElectrochemicalImpedanceSpectroscopyMultiple(PotentiostatMeasurement):
+class ElectrochemicalImpedanceSpectroscopyMultiple(
+    PotentiostatMeasurement, PlotSection
+):
     m_def = Section(links=['https://w3id.org/nfdi4cat/voc4cat_0007209'])
 
     measurements = SubSection(section_def=EISPropertiesWithData, repeats=True)
@@ -325,3 +230,14 @@ class ElectrochemicalImpedanceSpectroscopyMultiple(PotentiostatMeasurement):
     def normalize(self, archive, logger):
         super().normalize(archive, logger)
         self.method = 'Multiple Electrochemical Impedance Spectroscopy'
+        self.figures = []
+        nyquist = make_nyquist_plot(self.measurements)
+        bode = make_bode_plot(self.measurements)
+        self.figures.append(
+            PlotlyFigure(label='Nyquist Plot', figure=json.loads(nyquist.to_json()))
+        )
+        self.figures.append(
+            PlotlyFigure(label='Bode Plot', figure=json.loads(bode.to_json()))
+        )
+        for measurement in self.measurements:
+            measurement.data.normalize(archive, logger)

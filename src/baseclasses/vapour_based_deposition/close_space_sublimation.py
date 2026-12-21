@@ -18,7 +18,7 @@
 
 import numpy as np
 from nomad.datamodel.data import ArchiveSection
-from nomad.metainfo import Quantity, Reference, Section, SubSection
+from nomad.metainfo import Quantity, Reference, SubSection
 
 from baseclasses import PubChemPureSubstanceSectionCustom
 

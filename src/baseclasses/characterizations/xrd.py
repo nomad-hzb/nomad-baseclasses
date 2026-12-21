@@ -16,32 +16,26 @@
 # limitations under the License.
 #
 
+import json
+
 import numpy as np
 from nomad.datamodel.data import ArchiveSection
 from nomad.datamodel.metainfo.basesections import MeasurementResult
+from nomad.datamodel.metainfo.plot import PlotlyFigure, PlotSection
 from nomad.metainfo import Quantity, Section, SubSection
+
+from baseclasses.helper.plotly_plots import (
+    make_multi_quantity_plot,
+    make_xrd_data_plot,
+    make_xrd_library_plot,
+    make_xrd_measurements_plot,
+)
 
 from .. import BaseMeasurement, LibraryMeasurement
 
 
-class XRDData(ArchiveSection):
-    m_def = Section(
-        label_quantity='name',
-        a_plot=[
-            {
-                'x': 'angle',
-                'y': 'intensity',
-                'layout': {
-                    'yaxis': {'fixedrange': False},
-                    'xaxis': {'fixedrange': False},
-                },
-                'config': {
-                    'scrollZoom': True,
-                    'staticPlot': False,
-                },
-            }
-        ],
-    )
+class XRDData(PlotSection, ArchiveSection):
+    m_def = Section(label_quantity='name')
 
     name = Quantity(type=str)
 
@@ -53,54 +47,30 @@ class XRDData(ArchiveSection):
         type=np.dtype(np.float64),
         shape=['*'],
         unit='degree',
-        a_plot=[
-            {
-                'x': 'angle',
-                'y': 'intensity',
-                'layout': {
-                    'yaxis': {'fixedrange': False},
-                    'xaxis': {'fixedrange': False},
-                },
-                'config': {'editable': True, 'scrollZoom': True},
-            }
-        ],
     )
 
     intensity = Quantity(
         type=np.dtype(np.float64),
         shape=['*'],
-        a_plot=[
-            {
-                'x': 'angle',
-                'y': 'intensity',
-                'layout': {
-                    'yaxis': {'fixedrange': False},
-                    'xaxis': {'fixedrange': False},
-                },
-                'config': {'editable': True, 'scrollZoom': True},
-            }
-        ],
     )
+
+    def normalize(self, archive, logger):
+        super().normalize(archive, logger)
+        fig = make_multi_quantity_plot(
+            'Intensity over Angle',
+            self.angle,
+            'Angle',
+            {'Intensity': self.intensity},
+        )
+        self.figures = (
+            [PlotlyFigure(label='Intensity', figure=json.loads(fig.to_json()))]
+            if fig.data
+            else []
+        )
 
 
 class XRDShiftedData(XRDData):
-    m_def = Section(
-        label_quantity='model',
-        a_plot=[
-            {
-                'x': 'angle',
-                'y': 'intensity',
-                'layout': {
-                    'yaxis': {'fixedrange': False},
-                    'xaxis': {'fixedrange': False},
-                },
-                'config': {
-                    'scrollZoom': True,
-                    'staticPlot': False,
-                },
-            }
-        ],
-    )
+    m_def = Section(label_quantity='model')
 
     model = Quantity(type=str, a_eln=dict(component='StringEditQuantity'))
 
@@ -128,7 +98,8 @@ class XRDProperties(ArchiveSection):
 class XRDResults(MeasurementResult):
     model = Quantity(
         type=str,
-        description='The model used for the peak fitting, eg Gaussians, Voigt functions',
+        description='The model used for the peak fitting, eg Gaussians, '
+        'Voigt functions',
         a_eln=dict(component='StringEditQuantity'),
     )
 
@@ -152,7 +123,7 @@ class XRDResults(MeasurementResult):
     )
 
 
-class XRD(BaseMeasurement):
+class XRD(BaseMeasurement, PlotSection):
     """XRD Measurement"""
 
     m_def = Section(a_eln=dict(hide=['certified_values', 'certification_institute']))
@@ -178,9 +149,14 @@ class XRD(BaseMeasurement):
     def normalize(self, archive, logger):
         self.method = 'XRD'
         super().normalize(archive, logger)
+        if self.measurements:  # Bruker D8: measurements (+ shifted data)
+            fig = make_xrd_measurements_plot(self.measurements, self.shifted_data)
+        else:  # single pattern, e.g. .xy files
+            fig = make_xrd_data_plot(self.data)
+        self.figures = [PlotlyFigure(label='XRD', figure=json.loads(fig.to_json()))]
 
 
-class XRDLibrary(LibraryMeasurement):
+class XRDLibrary(LibraryMeasurement, PlotSection):
     """X-ray diffraction performed on a material library."""
 
     m_def = Section(
@@ -191,3 +167,6 @@ class XRDLibrary(LibraryMeasurement):
     def normalize(self, archive, logger):
         self.method = 'XRD'
         super().normalize(archive, logger)
+        self.figures = [
+            PlotlyFigure(label='XRD', figure=make_xrd_library_plot(self.measurements))
+        ]

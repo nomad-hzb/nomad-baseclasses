@@ -31,7 +31,6 @@ from nomad.metainfo import (
 
 from baseclasses import PubChemPureSubstanceSectionCustom
 from baseclasses.helper.utilities import rewrite_json_recursively
-from baseclasses.product_info import ProductInfo
 
 from .chemical import Chemical
 from .customreadable_identifier import ReadableIdentifiersCustom
@@ -89,7 +88,8 @@ class SolutionChemical(ArchiveSection):
 
     concentration_vol = Quantity(
         links=['http://purl.obolibrary.org/obo/PATO_0000033'],
-        description='Volume-to-volume concentration (v/v), e.g. for liquid additives or solvents.',
+        description='Volume-to-volume concentration (v/v), '
+        'e.g. for liquid additives or solvents.',
         type=np.dtype(np.float64),
         unit=('ul/ml'),
         a_eln=dict(component='NumberEditQuantity', defaultDisplayUnit='ul/ml'),

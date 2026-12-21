@@ -395,7 +395,11 @@ class LibrarySample(CompositeSystem):
 
 
 class BaseProcess(Process):
-    """P is a process = Def. p is an occurrent that has temporal proper parts and for some time t, p s-depends_on some material entity at t. (axiom label in BFO2 Reference: [083-003])"""
+    """
+    P is a process = Def. p is an occurrent that has temporal proper parts
+    and for some time t, p s-depends_on some material entity at t.
+    (axiom label in BFO2 Reference: [083-003])
+    """
 
     m_def = Section(links=['http://purl.obolibrary.org/obo/BFO_0000015'])
     # is_standard_process = Quantity(
@@ -612,6 +616,7 @@ class LayerDeposition(BaseProcess):
         absorber = []
         elements_final = []
         add_solar_cell(archive)
+        solar_cell_result_section = archive.results.properties.optoelectronic.solar_cell
         for layer in self.layer:
             layer_material_name = layer.layer_material_name
             if layer_material_name:
@@ -667,16 +672,12 @@ class LayerDeposition(BaseProcess):
                         absorber.append(layer_material_name_tmp)
 
                 if layer_type == 'Absorber Layer':
-                    archive.results.properties.optoelectronic.solar_cell.absorber_fabrication = [
-                        self.method
-                    ]
-        archive.results.properties.optoelectronic.solar_cell.device_stack = device_stack
-        archive.results.properties.optoelectronic.solar_cell.hole_transport_layer = (
-            hole_transport_layer
-        )
-        archive.results.properties.optoelectronic.solar_cell.electron_transport_layer = electron_transport_layer
-        archive.results.properties.optoelectronic.solar_cell.back_contact = back_contact
-        archive.results.properties.optoelectronic.solar_cell.absorber = absorber
+                    solar_cell_result_section.absorber_fabrication = [self.method]
+        solar_cell_result_section.device_stack = device_stack
+        solar_cell_result_section.hole_transport_layer = hole_transport_layer
+        solar_cell_result_section.electron_transport_layer = electron_transport_layer
+        solar_cell_result_section.back_contact = back_contact
+        solar_cell_result_section.absorber = absorber
         try:
             archive.results.material.elements = elements_final
         except Exception:
@@ -684,7 +685,10 @@ class LayerDeposition(BaseProcess):
 
 
 class BaseMeasurement(Measurement):
-    """A planned process that has the objective to produce information about a material entity (the evaluant) by examining it."""
+    """
+    A planned process that has the objective to produce information
+    about a material entity (the evaluant) by examining it.
+    """
 
     m_def = Section(links=['http://purl.obolibrary.org/obo/OBI_0000070'])
 

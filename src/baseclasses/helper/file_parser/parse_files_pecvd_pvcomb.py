@@ -8,9 +8,8 @@ Created on Tue Mar 14 11:51:01 2023
 import numpy as np
 import pandas as pd
 
-from baseclasses.vapour_based_deposition.plasma_enhanced_physical_vapour_deposition import (
-    GasFlow,
-    LogData,
+from baseclasses.vapour_based_deposition import (
+    plasma_enhanced_physical_vapour_deposition as pepvd,
 )
 
 
@@ -46,7 +45,7 @@ def parse_recipe(f, process):
                 process.time = value
 
             if 'Setpoint' in key and value > 10e-8:
-                gas = GasFlow()
+                gas = pepvd.GasFlow()
                 if key == 'PC2_rSetpointAr[0]':
                     gas.gas_str = 'Ar'
 
@@ -90,7 +89,7 @@ def parse_recipe(f, process):
 
 
 def parse_log(f, entry, time=None, shift=None):
-    data = LogData()
+    data = pepvd.LogData()
     df = pd.read_csv(f.name, sep='\t', decimal=',')
 
     powerset = df['DETAIL_PC2.PC2_RFG.SETP']

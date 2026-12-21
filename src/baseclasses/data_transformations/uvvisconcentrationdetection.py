@@ -44,25 +44,30 @@ class UVvisConcentrationDetection(Analysis, PlotSection):
     blank_substraction = Quantity(
         type=Reference(UVvisData.m_def),
         a_eln=dict(component='ReferenceEditQuantity'),
-        description='If this calibration is computed with internal blank substraction, the user can provide a blank'
-        'which gets substracted of each new measurement when later using this calibration.'
-        'Please note that this blank also affects the minimum and maximum peak values of the calibration.',
+        description='If this calibration is computed with internal blank substraction, '
+        'the user can provide a blank which gets substracted '
+        'of each new measurement when later using this calibration.'
+        'Please note that this blank also affects the '
+        'minimum and maximum peak values of the calibration.',
     )
 
     blank_substraction_peak_value = Quantity(
         type=np.dtype(np.float64),
         default=0.0,
-        description='This value is computed automatically if a blank substraction is given and is 0 otherwise.',
+        description='This value is computed automatically '
+        'if a blank substraction is given and is 0 otherwise.',
     )
 
     minimum_peak_value = Quantity(
         type=np.dtype(np.float64),
-        description='The calibration curve can only be applied to peak intensities that are higher than this value.',
+        description='The calibration curve can only be applied '
+        'to peak intensities that are higher than this value.',
     )
 
     maximum_peak_value = Quantity(
         type=np.dtype(np.float64),
-        description='The calibration curve can only be applied to peak intensities that are lower than this value.',
+        description='The calibration curve can only be applied '
+        'to peak intensities that are lower than this value.',
     )
 
     slope = Quantity(
@@ -79,7 +84,8 @@ class UVvisConcentrationDetection(Analysis, PlotSection):
 
     r2 = Quantity(
         type=np.dtype(np.float64),
-        description='The R**2 to assess how well the calibration curve reflects the underlying intensity-concentration values.',
+        description='The R**2 to assess how well the calibration curve reflects '
+        'the underlying intensity-concentration values.',
     )
 
     def normalize(self, archive, logger):
@@ -97,7 +103,8 @@ class UVvisConcentrationDetection(Analysis, PlotSection):
             for uvvisdata in uvvis_reference.reference.measurements:
                 if uvvisdata.concentration is None or uvvisdata.peak_value is None:
                     logger.error(
-                        'Please provide concentration and area data for each UVvis Measurement.'
+                        'Please provide concentration '
+                        'and area data for each UVvis Measurement.'
                     )
                 else:
                     concentrations.append(uvvisdata.concentration)

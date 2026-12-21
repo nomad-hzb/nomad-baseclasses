@@ -87,7 +87,8 @@ def set_process_parameters(process, parameters, i, plan_obj, logger):
                 log_error(
                     plan_obj,
                     logger,
-                    f'Could not set {p[1]} to {p[2]} {p[3]}, likely due to a faulty path or unit',
+                    f'Could not set {p[1]} to {p[2]} {p[3]}, '
+                    f'likely due to a faulty path or unit',
                 )
     process.name += f' {",".join(names)}'
 
@@ -199,7 +200,6 @@ def add_process(plan_obj, archive, step, process, idx1, idx2):
     if file_name_base not in name:
         name = f'{name} {file_name_base}'
 
-    # file_name_process = f'{name.replace(" ","_")}_{file_name_base}_{randStr()}.archive.json'
     file_name_process = (
         f'{idx2 + 1}_{name.replace("  ", "_").replace(" ", "_")}.archive.json'
     )
@@ -219,13 +219,15 @@ def set_false(plan_obj, archive):
     rewrite_json(['data', 'create_samples_and_processes'], archive, False)
 
 
-def execute_solar_sample_plan(plan_obj, archive, sample_cls, batch_cls, logger=None):
+def execute_solar_sample_plan(plan_obj, archive, sample_cls, batch_cls, logger=None):  # noqa: PLR0912 PLR0915
     if plan_obj.plan_is_created:
         set_false(plan_obj, archive)
         log_error(
             plan_obj,
             logger,
-            'The experimental plan has already been created. This can not been undone without deleting the files! If you did that uncheck the plan_is_created checkbox.',
+            'The experimental plan has already been created. '
+            'This can not been undone without deleting the files! '
+            'If you did that uncheck the plan_is_created checkbox.',
         )
         return
 
@@ -243,7 +245,9 @@ def execute_solar_sample_plan(plan_obj, archive, sample_cls, batch_cls, logger=N
         log_error(
             plan_obj,
             logger,
-            f'Number of substrates is {plan_obj.number_of_substrates} and substrates per subbatch is {plan_obj.substrates_per_subbatch}, which does not devide!',
+            f'Number of substrates is {plan_obj.number_of_substrates} '
+            f'and substrates per subbatch is {plan_obj.substrates_per_subbatch}, '
+            f'which does not devide!',
         )
         return
 
@@ -258,7 +262,9 @@ def execute_solar_sample_plan(plan_obj, archive, sample_cls, batch_cls, logger=N
             log_error(
                 plan_obj,
                 logger,
-                'The experimental plan has already been loaded. Uncheck the plan_is_loaded checkbox, reloading will overwrite manual entered data!',
+                'The experimental plan has already been loaded. '
+                'Uncheck the plan_is_loaded checkbox, '
+                'reloading will overwrite manual entered data!',
             )
             return
         parameters_before = []
@@ -315,7 +321,7 @@ def execute_solar_sample_plan(plan_obj, archive, sample_cls, batch_cls, logger=N
                 log_error(
                     plan_obj,
                     logger,
-                    'Not the correct amount of varied parameters given for tensor product',
+                    'Wrong amount of varied parameters given for tensor product',
                 )
                 return
 

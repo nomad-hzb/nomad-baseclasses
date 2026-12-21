@@ -16,33 +16,36 @@
 # limitations under the License.
 #
 
+import json
+
 import numpy as np
 import pandas as pd
 from nomad.datamodel.data import ArchiveSection
 from nomad.datamodel.metainfo.basesections import (
     CompositeSystemReference,
 )
+from nomad.datamodel.metainfo.plot import PlotlyFigure, PlotSection
 from nomad.metainfo import Quantity, Section, SubSection
 
 from baseclasses import BaseMeasurement
+from baseclasses.helper.plotly_plots import make_cycles_plot, make_multi_quantity_plot
 
 
-class ProcessedEfficiency(ArchiveSection):
-    m_def = Section(
-        label_quantity='name',
-        a_plot=[
-            {
-                'label': 'PCE',
-                'x': 'time',
-                'y': 'efficiency',
-                'layout': {
-                    'yaxis': {'fixedrange': False},
-                    'xaxis': {'fixedrange': False},
-                },
-                'config': {'editable': True, 'scrollZoom': True},
-            }
-        ],
-    )
+def _make_figures(x, groups):
+    """
+    One PlotlyFigure per group of quantities, plotted over `x`. `groups` is a list of
+    (label, {name: quantity}), groups without data are left out.
+    """
+    figures = []
+    for label, quantities in groups:
+        fig = make_multi_quantity_plot(label, x, 'Time', quantities)
+        if fig.data:
+            figures.append(PlotlyFigure(label=label, figure=json.loads(fig.to_json())))
+    return figures
+
+
+class ProcessedEfficiency(PlotSection, ArchiveSection):
+    m_def = Section(label_quantity='name')
 
     name = Quantity(type=str, a_eln=dict(component='StringEditQuantity'))
 
@@ -58,6 +61,17 @@ class ProcessedEfficiency(ArchiveSection):
         description='Efficiency array of the MPP tracking measurement',
         shape=['*'],
     )
+
+    def plot_groups(self):
+        """
+        Groups of quantities that are plotted together over the time, as list of
+        (label, {name: quantity}). Subclasses extend this with their own quantities.
+        """
+        return [('PCE', {'PCE': self.efficiency})]
+
+    def normalize(self, archive, logger):
+        super().normalize(archive, logger)
+        self.figures = _make_figures(self.time, self.plot_groups())
 
 
 class JVData(ProcessedEfficiency):
@@ -82,18 +96,6 @@ class PixelData(ProcessedEfficiency):
         description='Voltage array of the MPP tracking measurement',
         shape=['*'],
         unit='V',
-        a_plot=[
-            {
-                'label': 'Voltage',
-                'x': 'time',
-                'y': 'voltage',
-                'layout': {
-                    'yaxis': {'fixedrange': False},
-                    'xaxis': {'fixedrange': False},
-                },
-                'config': {'editable': True, 'scrollZoom': True},
-            }
-        ],
     )
 
     current_density = Quantity(
@@ -101,78 +103,19 @@ class PixelData(ProcessedEfficiency):
         description='Current density array of the MPP tracking measurement',
         shape=['*'],
         unit='mA/cm^2',
-        a_plot=[
-            {
-                'label': 'Current Density',
-                'x': 'time',
-                'y': 'current_density',
-                'layout': {
-                    'yaxis': {'fixedrange': False},
-                    'xaxis': {'fixedrange': False},
-                },
-                'config': {'editable': True, 'scrollZoom': True},
-            }
-        ],
     )
 
     jv_data = SubSection(section_def=JVData, repeats=True)
 
+    def plot_groups(self):
+        return super().plot_groups() + [
+            ('Voltage', {'Voltage': self.voltage}),
+            ('Current Density', {'Current density': self.current_density}),
+        ]
 
-class SampleData(CompositeSystemReference):
-    m_def = Section(
-        label_quantity='name',
-        a_plot=[
-            {
-                'x': 'pixels/:/time',
-                'y': 'pixels/:/efficiency',
-                'layout': {
-                    'showlegend': True,
-                    'yaxis': {'fixedrange': False},
-                    'xaxis': {'fixedrange': False},
-                },
-            },
-            {
-                'label': 'JV Data Efficiency',
-                'x': 'pixels/:/jv_data/:/time',
-                'y': 'pixels/:/jv_data/:/efficiency',
-                'layout': {
-                    'showlegend': True,
-                    'yaxis': {'fixedrange': False},
-                    'xaxis': {'fixedrange': False},
-                },
-            },
-            {
-                'label': 'JV Data J sc',
-                'x': 'pixels/:/jv_data/:/time',
-                'y': 'pixels/:/jv_data/:/j_sc',
-                'layout': {
-                    'showlegend': True,
-                    'yaxis': {'fixedrange': False},
-                    'xaxis': {'fixedrange': False},
-                },
-            },
-            {
-                'label': 'JV Data V oc',
-                'x': 'pixels/:/jv_data/:/time',
-                'y': 'pixels/:/jv_data/:/v_oc',
-                'layout': {
-                    'showlegend': True,
-                    'yaxis': {'fixedrange': False},
-                    'xaxis': {'fixedrange': False},
-                },
-            },
-            {
-                'label': 'JV Data Fill Factor',
-                'x': 'pixels/:/jv_data/:/time',
-                'y': 'pixels/:/jv_data/:/fill_factor',
-                'layout': {
-                    'showlegend': True,
-                    'yaxis': {'fixedrange': False},
-                    'xaxis': {'fixedrange': False},
-                },
-            },
-        ],
-    )
+
+class SampleData(PlotSection, CompositeSystemReference):
+    m_def = Section(label_quantity='name')
 
     # name = Quantity(
     #     type=str,
@@ -198,39 +141,53 @@ class SampleData(CompositeSystemReference):
         description='Temperature of sample during measurement',
         shape=['*'],
         unit='°C',
-        a_plot=[
-            {
-                'label': 'Temperature',
-                'x': 'time',
-                'y': 'temperature',
-                'layout': {
-                    'yaxis': {'fixedrange': False},
-                    'xaxis': {'fixedrange': False},
-                },
-                'config': {'editable': True, 'scrollZoom': True},
-            }
-        ],
     )
 
     radiation = Quantity(
         type=np.dtype(np.float64),
         description='Radiation of sample during measurement',
         shape=['*'],
-        a_plot=[
-            {
-                'label': 'Radiation',
-                'x': 'time',
-                'y': 'radiation',
-                'layout': {
-                    'yaxis': {'fixedrange': False},
-                    'xaxis': {'fixedrange': False},
-                },
-                'config': {'editable': True, 'scrollZoom': True},
-            }
-        ],
     )
 
     pixels = SubSection(section_def=PixelData, repeats=True)
+
+    def make_figures(self):
+        pixels = list(self.pixels or [])
+        jv_data = [jv for pixel in pixels for jv in (pixel.jv_data or [])]
+        pixel_names = [pixel.name for pixel in pixels]
+        jv_names = [
+            f'{pixel.name} {jv.name}'
+            for pixel in pixels
+            for jv in (pixel.jv_data or [])
+        ]
+        # (label, sections that are overlaid, trace names, y quantity, y label)
+        overlays = [
+            ('Efficiency of Pixels', pixels, pixel_names, 'efficiency', 'PCE'),
+            ('JV Data Efficiency', jv_data, jv_names, 'efficiency', 'PCE'),
+            ('JV Data J sc', jv_data, jv_names, 'j_sc', 'J sc'),
+            ('JV Data V oc', jv_data, jv_names, 'v_oc', 'V oc'),
+            ('JV Data Fill Factor', jv_data, jv_names, 'fill_factor', 'Fill factor'),
+        ]
+        figures = []
+        for label, sections, names, y_name, y_label in overlays:
+            fig = make_cycles_plot(
+                sections, ('time', y_name), label, ('Time', y_label), names=names
+            )
+            if fig.data:
+                figures.append(
+                    PlotlyFigure(label=label, figure=json.loads(fig.to_json()))
+                )
+        return figures + _make_figures(
+            self.time,
+            [
+                ('Temperature', {'Temperature': self.temperature}),
+                ('Radiation', {'Radiation': self.radiation}),
+            ],
+        )
+
+    def normalize(self, archive, logger):
+        super().normalize(archive, logger)
+        self.figures = self.make_figures()
 
 
 class MPPTrackingHsprintCustom(BaseMeasurement):

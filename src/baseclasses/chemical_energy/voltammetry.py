@@ -16,11 +16,23 @@
 # limitations under the License.
 #
 
+import json
 import os
 
 import numpy as np
 import pandas as pd
+from nomad.datamodel.metainfo.plot import PlotlyFigure, PlotSection
 from nomad.metainfo import Quantity, Section, SubSection
+
+from baseclasses.helper.plotly_plots import (
+    make_cycles_plot,
+    make_multi_quantity_plot,
+    make_plots_by_unit,
+)
+from baseclasses.helper.potentiostat_plotly_plots import (
+    make_current_density_over_voltage_rhe_plot,
+    make_current_over_voltage_plot,
+)
 
 from .potentiostat_measurement import (
     PotentiostatMeasurement,
@@ -50,32 +62,49 @@ from .potentiostat_measurement import (
 #     return header, decimal
 
 
-class VoltammetryCycleWithPlot(VoltammetryCycle):
-    m_def = Section(
-        a_plot=[
-            {
-                'label': 'Current density over RHE',
-                'x': 'voltage_rhe_compensated',
-                'y': 'current_density',
-                'layout': {
-                    'yaxis': {'fixedrange': False},
-                    'xaxis': {'fixedrange': False},
+class VoltammetryCycleWithPlot(VoltammetryCycle, PlotSection):
+    """
+    Cycle of a voltammetry measurement. The cycles are plotted together (one trace
+    per cycle) by `Voltammetry.make_figures`.
+    """
+
+    def plot_groups(self):
+        """
+        Groups of quantities that are plotted together over the time, as list of
+        (label, {name: quantity}).
+        """
+        return [
+            ('Current', {'Current': self.current}),
+            (
+                'Voltage',
+                {
+                    'Voltage': self.voltage,
+                    'Voltage RHE uncompensated': self.voltage_rhe_uncompensated,
+                    'Voltage ref compensated': self.voltage_ref_compensated,
+                    'Voltage RHE compensated': self.voltage_rhe_compensated,
                 },
-            },
-            {
-                'label': 'Current',
-                'x': 'voltage',
-                'y': 'current',
-                'layout': {
-                    'yaxis': {'fixedrange': False},
-                    'xaxis': {'fixedrange': False},
-                },
-            },
+            ),
+            ('Control', {'Control': self.control}),
+            ('Charge', {'Charge': self.charge}),
+            ('Current Density', {'Current density': self.current_density}),
         ]
-    )
+
+    def make_figures(self):
+        figures = []
+        for label, quantities in self.plot_groups():
+            fig = make_multi_quantity_plot(label, self.time, 'Time', quantities)
+            if fig.data:
+                figures.append(
+                    PlotlyFigure(label=label, figure=json.loads(fig.to_json()))
+                )
+        return figures
+
+    def normalize(self, archive, logger):
+        super().normalize(archive, logger)
+        self.figures = self.make_figures()
 
 
-class Voltammetry(PotentiostatMeasurement):
+class Voltammetry(PotentiostatMeasurement, PlotSection):
     m_def = Section(
         links=['https://w3id.org/nfdi4cat/voc4cat_0007237'],
     )
@@ -109,18 +138,6 @@ class Voltammetry(PotentiostatMeasurement):
         type=np.dtype(np.float64),
         shape=['n_values'],
         unit='mA',
-        a_plot=[
-            {
-                'label': 'Current',
-                'x': 'time',
-                'y': 'current',
-                'layout': {
-                    'yaxis': {'fixedrange': False},
-                    'xaxis': {'fixedrange': False},
-                },
-                'config': {'editable': True, 'scrollZoom': True},
-            }
-        ],
     )
 
     voltage = Quantity(
@@ -128,36 +145,12 @@ class Voltammetry(PotentiostatMeasurement):
         type=np.dtype(np.float64),
         shape=['n_values'],
         unit='V',
-        a_plot=[
-            {
-                'label': 'Voltage',
-                'x': 'time',
-                'y': 'voltage',
-                'layout': {
-                    'yaxis': {'fixedrange': False},
-                    'xaxis': {'fixedrange': False},
-                },
-                'config': {'editable': True, 'scrollZoom': True},
-            }
-        ],
     )
 
     control = Quantity(
         type=np.dtype(np.float64),
         shape=['n_values'],
         unit='V',
-        a_plot=[
-            {
-                'label': 'Control',
-                'x': 'time',
-                'y': 'control',
-                'layout': {
-                    'yaxis': {'fixedrange': False},
-                    'xaxis': {'fixedrange': False},
-                },
-                'config': {'editable': True, 'scrollZoom': True},
-            }
-        ],
     )
 
     charge = Quantity(
@@ -165,18 +158,6 @@ class Voltammetry(PotentiostatMeasurement):
         type=np.dtype(np.float64),
         shape=['n_values'],
         unit='mC',
-        a_plot=[
-            {
-                'label': 'Charge',
-                'x': 'time',
-                'y': 'charge',
-                'layout': {
-                    'yaxis': {'fixedrange': False},
-                    'xaxis': {'fixedrange': False},
-                },
-                'config': {'editable': True, 'scrollZoom': True},
-            }
-        ],
     )
 
     current_density = Quantity(
@@ -184,18 +165,6 @@ class Voltammetry(PotentiostatMeasurement):
         type=np.dtype(np.float64),
         shape=['n_values'],
         unit='mA/cm^2',
-        a_plot=[
-            {
-                'label': 'Current Density',
-                'x': 'time',
-                'y': 'current_density',
-                'layout': {
-                    'yaxis': {'fixedrange': False},
-                    'xaxis': {'fixedrange': False},
-                },
-                'config': {'editable': True, 'scrollZoom': True},
-            }
-        ],
     )
 
     charge_density = Quantity(
@@ -203,18 +172,6 @@ class Voltammetry(PotentiostatMeasurement):
         type=np.dtype(np.float64),
         shape=['n_values'],
         unit='mC/cm^2',
-        a_plot=[
-            {
-                'label': 'Charge Density',
-                'x': 'time',
-                'y': 'charge_density',
-                'layout': {
-                    'yaxis': {'fixedrange': False},
-                    'xaxis': {'fixedrange': False},
-                },
-                'config': {'editable': True, 'scrollZoom': True},
-            }
-        ],
     )
 
     voltage_rhe_uncompensated = Quantity(
@@ -222,18 +179,6 @@ class Voltammetry(PotentiostatMeasurement):
         type=np.dtype(np.float64),
         shape=['n_values'],
         unit='V',
-        a_plot=[
-            {
-                'label': 'Voltage',
-                'x': 'time',
-                'y': 'voltage_rhe_uncompensated',
-                'layout': {
-                    'yaxis': {'fixedrange': False},
-                    'xaxis': {'fixedrange': False},
-                },
-                'config': {'editable': True, 'scrollZoom': True},
-            }
-        ],
     )
 
     voltage_ref_compensated = Quantity(
@@ -241,18 +186,6 @@ class Voltammetry(PotentiostatMeasurement):
         type=np.dtype(np.float64),
         shape=['n_values'],
         unit='V',
-        a_plot=[
-            {
-                'label': 'Voltage',
-                'x': 'time',
-                'y': 'voltage_ref_compensated',
-                'layout': {
-                    'yaxis': {'fixedrange': False},
-                    'xaxis': {'fixedrange': False},
-                },
-                'config': {'editable': True, 'scrollZoom': True},
-            }
-        ],
     )
 
     voltage_rhe_compensated = Quantity(
@@ -260,18 +193,6 @@ class Voltammetry(PotentiostatMeasurement):
         type=np.dtype(np.float64),
         shape=['n_values'],
         unit='V',
-        a_plot=[
-            {
-                'label': 'Voltage',
-                'x': 'time',
-                'y': 'voltage_rhe_compensated',
-                'layout': {
-                    'yaxis': {'fixedrange': False},
-                    'xaxis': {'fixedrange': False},
-                },
-                'config': {'editable': True, 'scrollZoom': True},
-            }
-        ],
     )
 
     cycles = SubSection(section_def=VoltammetryCycleWithPlot, repeats=True)
@@ -330,6 +251,75 @@ class Voltammetry(PotentiostatMeasurement):
 
     n_values = Quantity(type=int, derived=derive_n_values)
 
+    def make_figures(self):
+        """
+        Quantities with the same unit are plotted over time in the same graph, every
+        other unit gets its own graph over time.
+        """
+        figures = []
+        quantities = {
+            'Current': self.current,
+            'Voltage': self.voltage,
+            'Control': self.control,
+            'Charge': self.charge,
+            'Current Density': self.current_density,
+            'Charge Density': self.charge_density,
+            'Voltage RHE uncompensated': self.voltage_rhe_uncompensated,
+            'Voltage ref compensated': self.voltage_ref_compensated,
+            'Voltage RHE compensated': self.voltage_rhe_compensated,
+        }
+        for label, fig in make_plots_by_unit(
+            self.time, 'Time', quantities, titles={'V': 'Voltage'}
+        ):
+            figures.append(PlotlyFigure(label=label, figure=json.loads(fig.to_json())))
+        return figures
+
+    def make_plots_over_voltage(self):
+        figures = []
+        if self.cycles:
+            for label, fig in (
+                (
+                    'Current Density over Voltage RHE',
+                    make_cycles_plot(
+                        self.cycles,
+                        ('voltage_rhe_compensated', 'current_density'),
+                        'Current Density over Voltage RHE',
+                        ('Voltage RHE compensated', 'Current Density'),
+                    ),
+                ),
+                (
+                    'Current over Voltage',
+                    make_cycles_plot(
+                        self.cycles,
+                        ('voltage', 'current'),
+                        'Current over Voltage',
+                        ('Voltage', 'Current'),
+                    ),
+                ),
+            ):
+                if fig.data:
+                    figures.append(
+                        PlotlyFigure(label=label, figure=json.loads(fig.to_json()))
+                    )
+        else:
+            for label, fig in (
+                (
+                    'Current Density over Voltage RHE',
+                    make_current_density_over_voltage_rhe_plot(
+                        self.current_density, self.voltage_rhe_compensated
+                    ),
+                ),
+                (
+                    'Current over Voltage',
+                    make_current_over_voltage_plot(self.current, self.voltage),
+                ),
+            ):
+                if fig.data:
+                    figures.append(
+                        PlotlyFigure(label=label, figure=json.loads(fig.to_json()))
+                    )
+        return figures
+
     def normalize(self, archive, logger):
         super().normalize(archive, logger)
 
@@ -378,7 +368,7 @@ class Voltammetry(PotentiostatMeasurement):
                     self.properties, 'sample_area', False
                 ):
                     area = self.properties.sample_area
-            except:
+            except Exception:
                 pass
             if (
                 self.samples
@@ -401,3 +391,11 @@ class Voltammetry(PotentiostatMeasurement):
                     for cycle in self.cycles:
                         if cycle.current is not None:
                             cycle.current_density = cycle.current / area
+
+        self.figures = self.make_figures()
+        if self.method in [
+            'Linear Sweep Voltammetry',
+            'Galvano dynamic sweep',
+            'Cyclic Voltammetry',
+        ]:
+            self.figures.extend(self.make_plots_over_voltage())

@@ -224,40 +224,29 @@ def getLayerForStack(layer):
 
 
 def addLayerDepositionToStack(archive, process):
+    solar_cell_result_section = archive.results.properties.optoelectronic.solar_cell
     for layer in process.get('layer', []):
         layer_name = getLayerForStack(layer)
-        archive.results.properties.optoelectronic.solar_cell.device_stack.append(
-            layer_name
-        )
+        solar_cell_result_section.device_stack.append(layer_name)
 
         if 'absorber' in layer.get('layer_type', '').lower():
-            archive.results.properties.optoelectronic.solar_cell.absorber.append(
-                layer_name
-            )
-            archive.results.properties.optoelectronic.solar_cell.absorber_fabrication = [
-                f'{process["method"]}'
-            ]
+            solar_cell_result_section.absorber.append(layer_name)
+            solar_cell_result_section.absorber_fabrication = [f'{process["method"]}']
 
         if (
             'etl' in layer.get('layer_type', '').lower()
             or 'electron' in layer.get('layer_type', '').lower()
         ):
-            archive.results.properties.optoelectronic.solar_cell.electron_transport_layer.append(
-                layer_name
-            )
+            solar_cell_result_section.electron_transport_layer.append(layer_name)
 
         if (
             'htl' in layer.get('layer_type', '').lower()
             or 'hole' in layer.get('layer_type', '').lower()
         ):
-            archive.results.properties.optoelectronic.solar_cell.hole_transport_layer.append(
-                layer_name
-            )
+            solar_cell_result_section.hole_transport_layer.append(layer_name)
 
         if 'back' in layer.get('layer_type', '').lower():
-            archive.results.properties.optoelectronic.solar_cell.back_contact.append(
-                layer_name
-            )
+            solar_cell_result_section.back_contact.append(layer_name)
 
 
 class BasicSampleWithID(CompositeSystem):
@@ -399,8 +388,9 @@ class SolcarCellSample(CompositeSystem, PlotSection):
         ),
     )
 
-    def normalize(self, archive, logger):
+    def normalize(self, archive, logger):  # noqa: PLR0912 PLR0915
         super().normalize(archive, logger)
+        solar_cell_result_section = archive.results.properties.optoelectronic.solar_cell
 
         normalized_substrate = self.substrate
         if normalized_substrate is not None and hasattr(
@@ -415,21 +405,19 @@ class SolcarCellSample(CompositeSystem, PlotSection):
                     )
 
         add_solar_cell(archive)
-        archive.results.properties.optoelectronic.solar_cell.device_stack = []
-        archive.results.properties.optoelectronic.solar_cell.substrate = []
+        solar_cell_result_section.device_stack = []
+        solar_cell_result_section.substrate = []
         if normalized_substrate is not None:
             if normalized_substrate.substrate is not None:
-                archive.results.properties.optoelectronic.solar_cell.substrate = [
-                    normalized_substrate.substrate
-                ]
-                archive.results.properties.optoelectronic.solar_cell.device_stack.append(
+                solar_cell_result_section.substrate = [normalized_substrate.substrate]
+                solar_cell_result_section.device_stack.append(
                     normalized_substrate.substrate
                 )
             if normalized_substrate.conducting_material is not None:
-                archive.results.properties.optoelectronic.solar_cell.substrate.extend(
+                solar_cell_result_section.substrate.extend(
                     normalized_substrate.conducting_material
                 )
-                archive.results.properties.optoelectronic.solar_cell.device_stack.extend(
+                solar_cell_result_section.device_stack.extend(
                     normalized_substrate.conducting_material
                 )
 
@@ -438,14 +426,10 @@ class SolcarCellSample(CompositeSystem, PlotSection):
                 or normalized_substrate.pixel_area
             )
             if per_cell_area:
-                archive.results.properties.optoelectronic.solar_cell.device_area = (
-                    per_cell_area
-                )
+                solar_cell_result_section.device_area = per_cell_area
 
         if self.architecture:
-            archive.results.properties.optoelectronic.solar_cell.device_architecture = (
-                self.architecture
-            )
+            solar_cell_result_section.device_architecture = self.architecture
 
         # module values are entered directly; only missing ones are derived
         module = self.module_configuration
@@ -487,34 +471,31 @@ class SolcarCellSample(CompositeSystem, PlotSection):
 
         if jv_key:
             if not np.isnan(result_data['JVs'][jv_key]['efficiency'][jv_idx]):
-                archive.results.properties.optoelectronic.solar_cell.efficiency = (
-                    result_data['JVs'][jv_key]['efficiency'][jv_idx]
-                )
+                solar_cell_result_section.efficiency = result_data['JVs'][jv_key][
+                    'efficiency'
+                ][jv_idx]
             if not np.isnan(result_data['JVs'][jv_key]['fill_factor'][jv_idx]):
-                archive.results.properties.optoelectronic.solar_cell.fill_factor = (
-                    result_data['JVs'][jv_key]['fill_factor'][jv_idx]
-                )
+                solar_cell_result_section.fill_factor = result_data['JVs'][jv_key][
+                    'fill_factor'
+                ][jv_idx]
             if not np.isnan(result_data['JVs'][jv_key]['open_circuit_voltage'][jv_idx]):
-                archive.results.properties.optoelectronic.solar_cell.open_circuit_voltage = (
-                    result_data['JVs'][jv_key]['open_circuit_voltage'][jv_idx]
-                    * ureg('V')
-                )
+                solar_cell_result_section.open_circuit_voltage = result_data['JVs'][
+                    jv_key
+                ]['open_circuit_voltage'][jv_idx] * ureg('V')
             if not np.isnan(result_data['JVs'][jv_key]['light_intensity'][jv_idx]):
-                archive.results.properties.optoelectronic.solar_cell.illumination_intensity = (
-                    result_data['JVs'][jv_key]['light_intensity'][jv_idx]
-                    * ureg('mW/cm**2')
-                )
+                solar_cell_result_section.illumination_intensity = result_data['JVs'][
+                    jv_key
+                ]['light_intensity'][jv_idx] * ureg('mW/cm**2')
             if not np.isnan(
                 result_data['JVs'][jv_key]['short_circuit_current_density'][jv_idx]
             ):
-                archive.results.properties.optoelectronic.solar_cell.short_circuit_current_density = (
-                    result_data['JVs'][jv_key]['short_circuit_current_density'][jv_idx]
-                    * ureg('mA/cm**2')
-                )
+                solar_cell_result_section.short_circuit_current_density = result_data[
+                    'JVs'
+                ][jv_key]['short_circuit_current_density'][jv_idx] * ureg('mA/cm**2')
             if not np.isnan(result_data['JVs'][jv_key]['device_area']):
-                archive.results.properties.optoelectronic.solar_cell.device_area = (
-                    result_data['JVs'][jv_key]['device_area'] * ureg('cm**2')
-                )
+                solar_cell_result_section.device_area = result_data['JVs'][jv_key][
+                    'device_area'
+                ] * ureg('cm**2')
 
         # Best-pixel efficiency per connected JV measurement, so efficiency can be
         # plotted against measurement date (unlike the single overall-best value
@@ -637,11 +618,11 @@ class SolcarCellSample(CompositeSystem, PlotSection):
             band_gap = eqe_eff_val
             add_band_gap(archive, band_gap)
 
-        archive.results.properties.optoelectronic.solar_cell.absorber = []
-        archive.results.properties.optoelectronic.solar_cell.absorber_fabrication = []
-        archive.results.properties.optoelectronic.solar_cell.electron_transport_layer = []
-        archive.results.properties.optoelectronic.solar_cell.hole_transport_layer = []
-        archive.results.properties.optoelectronic.solar_cell.back_contact = []
+        solar_cell_result_section.absorber = []
+        solar_cell_result_section.absorber_fabrication = []
+        (solar_cell_result_section).electron_transport_layer = []
+        solar_cell_result_section.hole_transport_layer = []
+        solar_cell_result_section.back_contact = []
 
         if not archive.results.material:
             archive.results.material = Material()

@@ -17,28 +17,21 @@
 #
 
 
+import json
+
 import numpy as np
 from nomad.datamodel.data import ArchiveSection
+from nomad.datamodel.metainfo.plot import PlotlyFigure, PlotSection
 from nomad.metainfo import Quantity, Section, SubSection
+
+from baseclasses.helper.plotly_plots import make_plots_by_unit
 
 from .. import LayerDeposition
 
 
-class LogData(ArchiveSection):
-    m_def = Section(
-        label_quantity='name',
-        a_plot=[
-            {
-                'x': 'time',
-                'y': ['power', 'pressure'],
-                'layout': {
-                    'showlegend': True,
-                    'yaxis': {'fixedrange': False},
-                    'xaxis': {'fixedrange': False},
-                },
-            }
-        ],
-    )
+class LogData(PlotSection, ArchiveSection):
+    m_def = Section(label_quantity='name')
+
     name = Quantity(type=str)
 
     power_mean = Quantity(
@@ -107,16 +100,6 @@ class LogData(ArchiveSection):
         type=np.dtype(np.float64),
         shape=['*'],
         unit=('W'),
-        a_plot=[
-            {
-                'x': 'time',
-                'y': 'power',
-                'layout': {
-                    'yaxis': {'fixedrange': False},
-                    'xaxis': {'fixedrange': False},
-                },
-            }
-        ],
     )
 
     pressure = Quantity(
@@ -127,16 +110,6 @@ class LogData(ArchiveSection):
         type=np.dtype(np.float64),
         shape=['*'],
         unit=('mbar'),
-        a_plot=[
-            {
-                'x': 'time',
-                'y': 'pressure',
-                'layout': {
-                    'yaxis': {'fixedrange': False},
-                    'xaxis': {'fixedrange': False},
-                },
-            }
-        ],
     )
 
     time = Quantity(
@@ -157,17 +130,25 @@ class LogData(ArchiveSection):
         type=np.dtype(np.float64),
         shape=['*'],
         unit=('°C'),
-        a_plot=[
-            {
-                'x': 'time',
-                'y': 'temperature',
-                'layout': {
-                    'yaxis': {'fixedrange': False},
-                    'xaxis': {'fixedrange': False},
-                },
-            }
-        ],
     )
+
+    def normalize(self, archive, logger):
+        super().normalize(archive, logger)
+        # power, pressure and temperature have different units, so every one of
+        # them gets its own graph
+        plots = make_plots_by_unit(
+            self.time,
+            'Time',
+            {
+                'Power': self.power,
+                'Pressure': self.pressure,
+                'Temperature': self.temperature,
+            },
+        )
+        self.figures = [
+            PlotlyFigure(label=label, figure=json.loads(fig.to_json()))
+            for label, fig in plots
+        ]
 
 
 class GasFlow(ArchiveSection):
